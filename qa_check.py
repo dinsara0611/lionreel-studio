@@ -1511,6 +1511,21 @@ def check_clips_source_text(clip_mapping):
     return {"passed": True, "reason": f"No burned-in source text in {len(results)} clips", "clips": results}
 
 
+def contract_from_job_config(jcfg, target_dur=None):
+    """
+    (expected clip count, target seconds) the finished video is checked against, from the stored job config.
+    A shorter video counts when the user allowed it, or when the engine chose it after the footage search
+    ran out (auto_shorter, written together with the delivered count).
+    """
+    expected_clips = jcfg.get("clip_count") or jcfg.get("clips")
+    if (jcfg.get("allow_shorter") or jcfg.get("auto_shorter")) and jcfg.get("delivered_clip_count"):
+        return jcfg["delivered_clip_count"], jcfg["delivered_seconds"]
+    if jcfg.get("target_seconds"):
+        # The contract is the stored config, whatever the caller last computed
+        return expected_clips, jcfg["target_seconds"]
+    return expected_clips, target_dur
+
+
 def run_full_qa(video_path, report_path=None, contact_sheet_path=None, layout_mode="smart_crop", clip_mapping=None, work_job_dir=None, expected_aspect=None, target_dur=None):
     if not os.path.exists(video_path):
         print(f"[QA] Error: Video file not found: {video_path}")
@@ -1534,13 +1549,7 @@ def run_full_qa(video_path, report_path=None, contact_sheet_path=None, layout_mo
             target_dur = jcfg.get("target_seconds") or jcfg.get("expected_total_sec") or jcfg.get("target_dur")
             if not target_dur and (jcfg.get("clip_count") or jcfg.get("clips")) and jcfg.get("clip_time"):
                 target_dur = float(jcfg.get("clip_count") or jcfg.get("clips")) * float(jcfg["clip_time"])
-        expected_clips = jcfg.get("clip_count") or jcfg.get("clips")
-        if jcfg.get("allow_shorter") and jcfg.get("delivered_clip_count"):
-            expected_clips = jcfg["delivered_clip_count"]
-            target_dur = jcfg["delivered_seconds"]
-        elif jcfg.get("target_seconds"):
-            # The contract is the stored config, whatever the caller last computed
-            target_dur = jcfg["target_seconds"]
+        expected_clips, target_dur = contract_from_job_config(jcfg, target_dur)
     if clip_mapping is None and work_job_dir and os.path.exists(os.path.join(work_job_dir, "clips_rendered.json")):
         try:
             with open(os.path.join(work_job_dir, "clips_rendered.json"), "r", encoding="utf-8") as f_map:

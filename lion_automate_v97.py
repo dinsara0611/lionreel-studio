@@ -31,6 +31,7 @@ if __name__ == "__main__" and (sys.version_info >= (3, 13) or sys.version_info <
 import timed_subprocess as subprocess
 import source_licenses
 import re
+import threading
 import time
 import json
 import math
@@ -90,7 +91,7 @@ def auto_shorter_ok(clips_ready: int, clips_needed: int, clip_sec: float) -> boo
             and int(clips_ready) * float(clip_sec) >= AUTO_SHORTER_MIN_SECONDS)
 
 
-def record_shorter_delivery(work_job_dir: str, clips: int, clip_sec: float) -> None:
+def record_shorter_delivery(work_job_dir: str, clips: int, clip_sec: float, auto: bool = False) -> None:
     """Allow shorter is on and footage ran out: QA checks against what the user agreed to."""
     cfg_path = os.path.join(work_job_dir, "job_config.json")
     try:
@@ -98,6 +99,9 @@ def record_shorter_delivery(work_job_dir: str, clips: int, clip_sec: float) -> N
             cfg = json.load(f)
         cfg["delivered_clip_count"] = clips
         cfg["delivered_seconds"] = round(clips * clip_sec, 2)
+        if auto:
+            # Chosen by the engine, not the user: QA reads this to accept the shorter length
+            cfg["auto_shorter"] = True
         with open(cfg_path, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
     except (OSError, ValueError) as e:
@@ -238,6 +242,97 @@ LOGO_PATH = os.path.join(BASE_DIR, "lion_logo.png")
 
 OUT_W, OUT_H = 1080, 1920
 FPS = 30
+
+
+# Short bank windows are grown to the clip length from the footage around them. A grown window that
+# fails framing is kept in the bank (its short window may still be good), so the next job used to grow
+# and render the same window again: measured 4 such renders, about 1-1.5 min each, failing every job.
+GROWN_FAILURES_FILE = "grown_window_failures.json"
+
+
+def _grown_failures_path():
+    return os.path.join(lion_paths.data_root(), GROWN_FAILURES_FILE)
+
+
+def _grown_key(src_key, start_s, end_s, aspect_ratio, layout_mode):
+    return f"{src_key}|{float(start_s):.1f}|{float(end_s):.1f}|{aspect_ratio}|{layout_mode}"
+
+
+def _load_grown_failures():
+    try:
+        with open(_grown_failures_path(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def grown_window_failure(src_key, window, aspect_ratio, layout_mode):
+    """The reason this exact grown window failed framing before, or None."""
+    entry = _load_grown_failures().get(_grown_key(src_key, window[0], window[1], aspect_ratio, layout_mode))
+    return entry.get("reason") if isinstance(entry, dict) else None
+
+
+_GROWN_FAILURES_LOCK = threading.Lock()  # Clips render in parallel workers.
+
+
+def remember_grown_window_failure(src_key, start_s, end_s, aspect_ratio, layout_mode, reason=""):
+    with _GROWN_FAILURES_LOCK:
+        failures = _load_grown_failures()
+        failures[_grown_key(src_key, start_s, end_s, aspect_ratio, layout_mode)] = {
+            "reason": str(reason)[:200], "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        path = _grown_failures_path()
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + f".{threading.get_ident()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(failures, f, indent=1)
+            os.replace(tmp, path)
+        except OSError:
+            pass
+
+
+# Corner watermark results per clip window, measured once. Only checks that read enough frames are kept.
+CORNER_CHECKS_FILE = "corner_checks.json"
+_CORNER_CHECKS_LOCK = threading.Lock()
+
+
+def _corner_checks_path():
+    return os.path.join(lion_paths.data_root(), CORNER_CHECKS_FILE)
+
+
+def _corner_key(src_path, start_s, dur_s):
+    from clip_ledger import source_key
+    return f"{source_key(src_path)}|{float(start_s):.2f}|{float(dur_s):.2f}"
+
+
+def corner_check_result(src_path, start_s, dur_s):
+    """(has_wm, corner, confidence, reason) from an earlier check of this window, or None."""
+    try:
+        with open(_corner_checks_path(), "r", encoding="utf-8") as f:
+            entry = json.load(f).get(_corner_key(src_path, start_s, dur_s))
+    except (OSError, ValueError):
+        return None
+    return tuple(entry) if isinstance(entry, list) and len(entry) == 4 else None
+
+
+def remember_corner_check(src_path, start_s, dur_s, result):
+    with _CORNER_CHECKS_LOCK:
+        path = _corner_checks_path()
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                checks = json.load(f)
+        except (OSError, ValueError):
+            checks = {}
+        checks[_corner_key(src_path, start_s, dur_s)] = [bool(result[0]), result[1], float(result[2] or 0.0), str(result[3])]
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(checks, f, indent=1)
+            os.replace(tmp, path)
+        except OSError:
+            pass
 
 
 def ensure_local_source_copy(src_path):
@@ -1905,6 +2000,9 @@ class LionReelV97Pipeline:
                                                         job_id, clip_idx, aspect_ratio, out_w, out_h)
         if not out[0] and cid0 and (out[3] or {}).get("reason"):
             failed["ids"][cid0] = out[3]["reason"]
+            grown_key = (out[3] or {}).get("grown_key") or cand.get("grown_key")
+            if grown_key and "BAD_FRAMING" in str(out[3]["reason"]):
+                remember_grown_window_failure(*grown_key, reason=out[3]["reason"])
         return out
 
     def _render_and_gate_once(self, cand, work_job_dir, clip_checkpoints_dir, target_clip_sec, layout_mode, job_id, clip_idx, aspect_ratio="9:16", out_w=1080, out_h=1920):
@@ -1960,10 +2058,21 @@ class LionReelV97Pipeline:
             from bank_enlist import extended_window
             window = extended_window(start_s, start_s + dur_s, target_clip_sec, get_video_duration(local_src), footage_is_free)
             if window:
+                known_failure = grown_window_failure(src_key, window, aspect_ratio, layout_mode)
+                if known_failure:
+                    # This exact longer window failed framing in an earlier job: skip the render.
+                    log(f"  [FULL LENGTH] Clip {cid}: the {target_clip_sec:.1f}s window ({window[0]:.1f}s-{window[1]:.1f}s) "
+                        f"already failed framing ({known_failure}); skipped without rendering")
+                    cand["result"] = "REJECT"
+                    cand["reason"] = f"GROWN_WINDOW_FAILED_BEFORE ({known_failure})"
+                    cand["actual_score"] = 0.0
+                    cand["keep_window"] = True
+                    return False, cid, None, cand
                 log(f"  [FULL LENGTH] Clip {cid}: {dur_s:.1f}s window grown to {target_clip_sec:.1f}s from real footage ({window[0]:.1f}s-{window[1]:.1f}s)")
                 start_s, dur_s = window[0], round(window[1] - window[0], 3)
                 cand["plan"] = None
                 cand["grown_window"] = True
+                cand["grown_key"] = [src_key, window[0], window[1], aspect_ratio, layout_mode]
                 cand["keep_window"] = True
             else:
                 log(f"  [FULL LENGTH] Clip {cid}: {dur_s:.1f}s window cannot grow to {target_clip_sec:.1f}s, the footage around it is rejected, already used or missing", "WARN")
@@ -2890,15 +2999,24 @@ class LionReelV97Pipeline:
                         scanned_sources[src_p] = {"has_wm": True, "reason": "BLOCKED_WATERMARK_IN_LEDGER"}
                         continue
 
-                    # Sample corners
+                    # Sample corners. A window's result never changes, so it is measured once and
+                    # remembered: re-checking the same bank windows took 9.5 min of one job.
                     has_wm = False
                     wm_corner, wm_conf, wm_reason = "", 0.0, ""
-                    try:
-                        has_wm, wm_corner, wm_conf, wm_reason = self.wm_detector.check_video_corners(
-                            src_p, start_s=c_info.get("start_s", 0.0), dur_s=c_info.get("end_s", 10.0) - c_info.get("start_s", 0.0), n_samples=8
-                        )
-                    except Exception:
-                        pass
+                    w_start = c_info.get("start_s", 0.0)
+                    w_dur = c_info.get("end_s", 10.0) - w_start
+                    known = corner_check_result(src_p, w_start, w_dur)
+                    if known is not None:
+                        has_wm, wm_corner, wm_conf, wm_reason = known
+                    else:
+                        try:
+                            has_wm, wm_corner, wm_conf, wm_reason = self.wm_detector.check_video_corners(
+                                src_p, start_s=w_start, dur_s=w_dur, n_samples=8
+                            )
+                            if wm_reason not in ("File not found", "Cannot read video", "Insufficient sample frames"):
+                                remember_corner_check(src_p, w_start, w_dur, (has_wm, wm_corner, wm_conf, wm_reason))
+                        except Exception:
+                            pass
 
                     if has_wm:
                         wm_found_cnt += 1
@@ -4080,7 +4198,7 @@ class LionReelV97Pipeline:
                                         # Reuse stays off, so no old footage comes back.
                                         log(f"  [AUTO PATH] Search time used up with {len(rendered_candidates_pool)} of {target_clips_count} clips: "
                                             f"making a {len(rendered_candidates_pool) * target_clip_sec:.1f}s video now instead of stopping", "INFO")
-                                    record_shorter_delivery(work_job_dir, len(rendered_candidates_pool), target_clip_sec)
+                                    record_shorter_delivery(work_job_dir, len(rendered_candidates_pool), target_clip_sec, auto=not allow_shorter)
                                     log(f"  [PATIENCE EXCEEDED] Shortage wait limit reached: assembling video with {len(rendered_candidates_pool)} available clips (allow_shorter=True).", "INFO")
                                     target_clips_count = len(rendered_candidates_pool)
                                     if contract_target_sec:

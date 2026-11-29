@@ -33,3 +33,20 @@ def test_the_rule_sits_in_the_shortfall_branch():
     src = open(engine.__file__, encoding="utf-8").read()
     i = src.index("elif (allow_shorter and len(rendered_candidates_pool) >= 2) or auto_shorter_ok(")
     assert "record_shorter_delivery(work_job_dir" in src[i:i + 1500]
+
+
+def test_auto_shorter_delivery_is_what_qa_checks(tmp_path):
+    import json
+    import qa_check
+    cfg_path = tmp_path / "job_config.json"
+    cfg_path.write_text(json.dumps({"clips": 6, "clip_time": 7.5, "target_seconds": 45.0, "allow_shorter": False}))
+    engine.record_shorter_delivery(str(tmp_path), 4, 7.5, auto=True)
+    cfg = json.loads(cfg_path.read_text())
+    # Seen on 29 Nov: the engine made a 30 s video on its own and QA still checked it against 45 s and 6 clips
+    assert qa_check.contract_from_job_config(cfg) == (4, 30.0)
+
+
+def test_without_any_shorter_choice_the_full_contract_holds():
+    import qa_check
+    assert qa_check.contract_from_job_config({"clips": 6, "target_seconds": 45.0, "delivered_clip_count": 4,
+                                              "delivered_seconds": 30.0}) == (6, 45.0)
