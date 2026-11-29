@@ -1742,6 +1742,16 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 if os.path.exists(meta_path):
                     with open(meta_path, "r", encoding="utf-8") as fm:
                         pkg = json.load(fm)
+                    # Text saved before each platform had its own: fill it in for this response only.
+                    # The finished video's saved files are not changed.
+                    if isinstance(pkg, dict) and pkg.get("title") and "shorts" not in pkg and pkg.get("mode", "full") != "title_only":
+                        try:
+                            from metadata_generator import MetadataGenerator
+                            pkg.update(MetadataGenerator().build_platform_texts(
+                                pkg["title"], pkg.get("description") or "", pkg.get("credits") or [],
+                                animal_type=load_config().get("VIDEO_MODE", "cat")))
+                        except Exception as e_pt:
+                            print(f"[METADATA] Platform texts not built: {e_pt}")
                 else:
                     from metadata_generator import MetadataGenerator
                     mg = MetadataGenerator()
