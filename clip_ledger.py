@@ -72,6 +72,16 @@ def compute_phash(frame) -> str:
 
 MAX_CLIPS_PER_SOURCE_SHORT = 2
 
+# Refusals that say the clip does not fit this layout (vertical crop), not that the footage is bad.
+# Writing them into the bank used up footage that Auto framing can show whole.
+LAYOUT_ONLY_REASONS = ("PET_WIDER_THAN_FRAME", "PREDICTED_BAD_FRAMING", "PET_CUT_OFF", "BLUR_FIT_IN_SMART_CROP",
+                       "BLURRED_BARS_DETECTED")
+
+
+def is_layout_only_rejection(reason) -> bool:
+    text = str(reason or "")
+    return any(k in text for k in LAYOUT_ONLY_REASONS)
+
 
 def source_key(value) -> str:
     """
@@ -1115,6 +1125,8 @@ class ClipLedger:
         A window that failed a real gate value is rejected by source and time, so the same
         moment cannot return under another clip id or length. Returns rows rejected.
         """
+        if is_layout_only_rejection(reason):
+            return 0
         key = self._source_key(source)
         with self._get_conn() as conn:
             rows = conn.execute("SELECT clip_id, source_id, source_url_or_path, start_s, end_s FROM clips").fetchall()
@@ -1952,6 +1964,8 @@ class ClipLedger:
 
     def release_single_clip(self, clip_id: str, reason: str = None):
         """Releases a single reserved clip back to the pool, or marks rejection if failed."""
+        if is_layout_only_rejection(reason):
+            reason = None
         with self._get_conn() as conn:
             if reason:
                 conn.execute(

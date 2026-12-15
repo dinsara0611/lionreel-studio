@@ -44,8 +44,8 @@ const state = {
     rawLogs: "",
     modeSettings: {
         short: { TARGET_CLIPS: 4, SHORT_CLIP_SEC: 7.5, ASPECT_RATIO: "9:16", LAYOUT_MODE: "auto" },
-        long: { TARGET_DURATION_MIN: 5.0, SHORT_CLIP_SEC: 7.5, ASPECT_RATIO: "16:9", LAYOUT_MODE: "smart_crop" },
-        both: { TARGET_DURATION_MIN: 5.0, SHORT_CLIP_SEC: 7.5, ASPECT_RATIO: "16:9", LAYOUT_MODE: "smart_crop" }
+        long: { TARGET_DURATION_MIN: 5.0, SHORT_CLIP_SEC: 7.5, ASPECT_RATIO: "16:9", LAYOUT_MODE: "auto" },
+        both: { TARGET_DURATION_MIN: 5.0, SHORT_CLIP_SEC: 7.5, ASPECT_RATIO: "16:9", LAYOUT_MODE: "auto" }
     },
     config: {
         VIDEO_MODE: "cat",
@@ -3518,9 +3518,9 @@ async function startRenderPipeline(skipPreflight = false) {
         if (selectLayoutModeEl && selectLayoutModeEl.value) {
             state.config.LAYOUT_MODE = selectLayoutModeEl.value;
         } else if (!state.config.LAYOUT_MODE) {
-            state.config.LAYOUT_MODE = "smart_crop";
+            state.config.LAYOUT_MODE = "auto";
         }
-        state.config.APPLY_SMART_CROP = (state.config.LAYOUT_MODE === "smart_crop" || state.config.LAYOUT_MODE === "auto");
+        state.config.APPLY_SMART_CROP = (state.config.LAYOUT_MODE !== "blur_fit");
 
         const selectCatTypeEl = document.getElementById("select-cat-video-type");
         if (selectCatTypeEl && selectCatTypeEl.value) {
@@ -8337,7 +8337,7 @@ async function loadConfig() {
             // Sync relocated Framing (Layout Mode) and Video Type
             const selectLayoutMode = document.getElementById("select-layout-mode");
             if (selectLayoutMode) {
-                selectLayoutMode.value = state.config.LAYOUT_MODE || "auto";
+                selectLayoutMode.value = (!state.config.LAYOUT_MODE || state.config.LAYOUT_MODE === "smart_crop") ? "auto" : state.config.LAYOUT_MODE;
             }
             const selectCatVideoType = document.getElementById("select-cat-video-type");
             if (selectCatVideoType) {
@@ -8744,9 +8744,9 @@ function setupUIEventListeners() {
         selectLayoutMode.addEventListener("change", (e) => {
             const val = e.target.value;
             state.config.LAYOUT_MODE = val;
-            state.config.APPLY_SMART_CROP = (val === "smart_crop" || val === "auto");
+            state.config.APPLY_SMART_CROP = (val !== "blur_fit");
             const cropCheckbox = document.getElementById("toggle-smart-crop");
-            if (cropCheckbox) cropCheckbox.checked = (val === "smart_crop");
+            if (cropCheckbox) cropCheckbox.checked = (val === "smart_crop_only");
             syncConfigToServer();
             updateLiveSummary();
             showToast(`Framing layout: ${e.target.options[e.target.selectedIndex].text}`, "info");

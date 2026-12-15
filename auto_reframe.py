@@ -592,7 +592,8 @@ class AutoReframeEngine:
                 pet_h_strip = (by2 - by1) / float(orig_h)
 
                 is_vis = True
-                is_h = (0.35 <= cx_out <= 0.65)
+                # Auto shows the whole frame, so the cat need only be inside the range the clip gate accepts
+                is_h = (0.20 <= cx_out <= 0.80) if layout_mode == "auto" else (0.35 <= cx_out <= 0.65)
                 is_v = (0.28 <= cy_out <= 0.72)
                 is_s = (pet_h_strip >= 0.20)
 
@@ -1411,6 +1412,10 @@ class AutoReframeEngine:
                 if crop_w <= 0 or (1080.0 / max(1, crop_w)) > 2.05:
                     return False, "UPSCALE_EXCEEDED"
             
+            # A rejected plan carries its own reason; reporting its 0.0 score hid why every clip failed
+            if plan.get("status") == "reject" and plan.get("reason"):
+                return False, str(plan["reason"])
+
             # Check framing score in plan (allow down to 80% for dynamic action pet cuts)
             framing_score = plan.get("framing_score", 0.0)
             if framing_score < 0.80:

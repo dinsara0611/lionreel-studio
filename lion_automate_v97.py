@@ -2528,6 +2528,7 @@ class LionReelV97Pipeline:
         """
         cfg = self.load_config()
         layout_mode = layout_mode or cfg.get("LAYOUT_MODE", "smart_crop")
+        layout_mode = "smart_crop" if layout_mode == "smart_crop_only" else layout_mode
         verify_layout_gate_compatibility(layout_mode)
 
         if not job_id:

@@ -3731,6 +3731,10 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     return
 
             import job_options
+            # "smart_crop" was the old saved default, not a choice: it now means Auto. The strict
+            # vertical crop is its own option, "smart_crop_only".
+            if str(cfg.get("LAYOUT_MODE") or "").strip().lower() in ("smart_crop", "smart crop"):
+                cfg["LAYOUT_MODE"] = "auto"
             is_valid, norm_cfg, err_msg = job_options.normalize_job_options(cfg)
             if not is_valid:
                 self.send_response(400)
@@ -3744,7 +3748,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 return
 
             # Save normalized config
-            cfg["LAYOUT_MODE"] = norm_cfg["layout"]
+            cfg["LAYOUT_MODE"] = "smart_crop_only" if norm_cfg["layout"] == "smart_crop" else norm_cfg["layout"]
             cfg["VIDEO_TYPE"] = norm_cfg["type"]
             cfg["ANIMAL_MODE"] = norm_cfg.get("animal_mode") or norm_cfg.get("mode", "cat")
             cfg["ASPECT_RATIO"] = norm_cfg["aspect_ratio"]

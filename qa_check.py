@@ -328,7 +328,8 @@ def check_pet_centering(video_path, n_samples=24, has_vertical_slack=False, layo
             # - Size: pet box height is at least 20% of the active video strip height
             strip_h = float(w) * (9.0 / 16.0) # 607.5px in 1080x1920
             pet_h_strip = (by2 - by1) / max(1.0, strip_h)
-            is_centered_x = (0.35 <= cx <= 0.65)
+            lo_x, hi_x = (0.20, 0.80) if not whole_layout_blur else (0.35, 0.65)
+            is_centered_x = (lo_x <= cx <= hi_x)
             is_centered_y = (0.28 <= cy <= 0.72)
             is_valid_height = (pet_h_strip >= 0.20)
         else:

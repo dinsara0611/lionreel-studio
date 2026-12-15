@@ -121,6 +121,7 @@ ANIMAL_MAP = {
 LAYOUT_MAP = {
     "smart_crop": "smart_crop",
     "smart crop": "smart_crop",
+    "smart_crop_only": "smart_crop",
     "blur_fit": "blur_fit",
     "blur-fit": "blur_fit",
     "blur fit": "blur_fit",
