@@ -223,5 +223,59 @@
     "actual_sec": 864.09,
     "inside_range": false,
     "error_pct": 40.2
+  },
+  {
+    "job_id": "lionreel_cat_20261106_004331_fbbc4070",
+    "timestamp": 1793906628.6283886,
+    "predicted_low": 565,
+    "predicted_high": 722,
+    "actual_sec": 613.51,
+    "inside_range": true,
+    "error_pct": 4.7
+  },
+  {
+    "job_id": "lionreel_cat_20261108_175607_48b77681",
+    "timestamp": 1794141472.4991035,
+    "predicted_low": 541,
+    "predicted_high": 692,
+    "actual_sec": 702.69,
+    "inside_range": false,
+    "error_pct": 14.0
+  },
+  {
+    "job_id": "lionreel_cat_20261113_095949_c83532f8",
+    "timestamp": 1794547902.5980973,
+    "predicted_low": 673,
+    "predicted_high": 859,
+    "actual_sec": 3705.66,
+    "inside_range": false,
+    "error_pct": 383.8
+  },
+  {
+    "job_id": "lionreel_cat_20261114_084159_e576c840",
+    "timestamp": 1794626966.1990113,
+    "predicted_low": 541,
+    "predicted_high": 692,
+    "actual_sec": 1042.4,
+    "inside_range": false,
+    "error_pct": 69.1
+  },
+  {
+    "job_id": "lionreel_cat_20261119_210409_2c5ac1a0",
+    "timestamp": 1795104417.7694204,
+    "predicted_low": 589,
+    "predicted_high": 753,
+    "actual_sec": 1962.01,
+    "inside_range": false,
+    "error_pct": 192.4
+  },
+  {
+    "job_id": "lionreel_cat_20261129_102130_529bdf38",
+    "timestamp": 1795928592.4657254,
+    "predicted_low": 673,
+    "predicted_high": 859,
+    "actual_sec": 697.15,
+    "inside_range": true,
+    "error_pct": 9.0
   }
 ]

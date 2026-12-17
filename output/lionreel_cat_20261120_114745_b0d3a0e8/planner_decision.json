@@ -1,0 +1,35 @@
+{
+  "job_id": "lionreel_cat_20261120_114745_b0d3a0e8",
+  "animal_mode": "cat",
+  "video_type": "short",
+  "target_clips_count": 6,
+  "target_clip_sec": 7.5,
+  "initial_clip_sec": 7.5,
+  "contract_total_sec": 45.0,
+  "expected_total_sec": 20.0,
+  "strategy_used": "shortage_harvest_pending",
+  "ladder_steps_applied": [
+    "ladder_step_1_bank",
+    "shortage_active_harvest"
+  ],
+  "repeat_share_pct": 0.0,
+  "freshness": {
+    "new_windows": 1,
+    "reused_windows": 0,
+    "total_windows": 1,
+    "new_footage_pct": 100.0,
+    "reused_footage_pct": 0.0,
+    "reused_details": [],
+    "reused_from_jobs": [],
+    "card_line": "New footage: 100% / Reused from earlier videos: 0%"
+  },
+  "freshness_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+  "status_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+  "log_messages": [
+    "[PLANNER] Contract target: 45.0s (6 clips @ ~7.5s). Patience budget: 300s.",
+    "[PLANNER] Bank contains 1 verified unique candidates for cat.",
+    "[PLANNER] Prioritizing fresh non-cooldown sources first, and blending 1 unused non-overlapping windows from recently used sources (1 total fresh moments available).",
+    "[PLANNER] Shortage detected: 1 usable now < 6 needed. Triggering harvest and verification immediately.",
+    "[PLANNER] Shortage active: 1 ready, 5 to find."
+  ]
+}

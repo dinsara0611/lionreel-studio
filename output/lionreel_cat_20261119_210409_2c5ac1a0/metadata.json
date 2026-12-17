@@ -1,0 +1,591 @@
+{
+  "mode": "full",
+  "job_id": "lionreel_cat_20261119_210409_2c5ac1a0",
+  "title": "When Your Boss Calls But This Tiny Kitten Is In Charge",
+  "top_titles": [
+    {
+      "title": "Would You Forgive Our Little Lion For Doing This (Watch The Reaction)",
+      "template_id": "question_engagement_3",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Animal subject not explicitly stated",
+          "passed": false,
+          "pts": 5
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 69
+    },
+    {
+      "title": "What Sound Is My Sweet Boy Even Trying To Make Here?",
+      "template_id": "question_engagement_1",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Animal subject not explicitly stated",
+          "passed": false,
+          "pts": 5
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 52
+    },
+    {
+      "title": "Life With The Quiet Kitten In A Nutshell (Peak Chaos)",
+      "template_id": "story_relatable_4",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Clearly identifies animal subject (cat)",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 53
+    },
+    {
+      "title": "What Sound Is The Quiet Kitten Even Trying To Make Here?",
+      "template_id": "question_engagement_1",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Clearly identifies animal subject (cat)",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 56
+    },
+    {
+      "title": "What Would You Name This Curious Kitten Based On This Video?",
+      "template_id": "question_engagement_7",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Clearly identifies animal subject (cat)",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 60
+    }
+  ],
+  "ranked_titles": [
+    {
+      "title": "Would You Forgive Our Little Lion For Doing This (Watch The Reaction)",
+      "template_id": "question_engagement_3",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Animal subject not explicitly stated",
+          "passed": false,
+          "pts": 5
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 69
+    },
+    {
+      "title": "What Sound Is My Sweet Boy Even Trying To Make Here?",
+      "template_id": "question_engagement_1",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Animal subject not explicitly stated",
+          "passed": false,
+          "pts": 5
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 52
+    },
+    {
+      "title": "Life With The Quiet Kitten In A Nutshell (Peak Chaos)",
+      "template_id": "story_relatable_4",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Clearly identifies animal subject (cat)",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 53
+    },
+    {
+      "title": "What Sound Is The Quiet Kitten Even Trying To Make Here?",
+      "template_id": "question_engagement_1",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Clearly identifies animal subject (cat)",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 56
+    },
+    {
+      "title": "What Would You Name This Curious Kitten Based On This Video?",
+      "template_id": "question_engagement_7",
+      "score": 88,
+      "checklist": [
+        {
+          "item": "Grammar, articles, and slot cohesion verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Title length optimal (35-70 chars)",
+          "passed": true,
+          "pts": 25
+        },
+        {
+          "item": "Hook could be placed earlier",
+          "passed": false,
+          "pts": 10
+        },
+        {
+          "item": "Clearly identifies animal subject (cat)",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Clean typography & sensible punctuation",
+          "passed": true,
+          "pts": 10
+        },
+        {
+          "item": "Passes YouTube clickbait & misleading metadata policy",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Factual claim verification & truthfulness verified",
+          "passed": true,
+          "pts": 15
+        },
+        {
+          "item": "Metadata matches footage verified",
+          "passed": true,
+          "pts": 10
+        }
+      ],
+      "length": 60
+    }
+  ],
+  "template_id": "question_engagement_3",
+  "quality_checklist": [
+    {
+      "item": "Grammar, articles, and slot cohesion verified",
+      "passed": true,
+      "pts": 15
+    },
+    {
+      "item": "Title length optimal (35-70 chars)",
+      "passed": true,
+      "pts": 25
+    },
+    {
+      "item": "Hook could be placed earlier",
+      "passed": false,
+      "pts": 10
+    },
+    {
+      "item": "Animal subject not explicitly stated",
+      "passed": false,
+      "pts": 5
+    },
+    {
+      "item": "Clean typography & sensible punctuation",
+      "passed": true,
+      "pts": 10
+    },
+    {
+      "item": "Passes YouTube clickbait & misleading metadata policy",
+      "passed": true,
+      "pts": 15
+    },
+    {
+      "item": "Factual claim verification & truthfulness verified",
+      "passed": true,
+      "pts": 15
+    },
+    {
+      "item": "Metadata matches footage verified",
+      "passed": true,
+      "pts": 10
+    }
+  ],
+  "quality_score": 88,
+  "description": "Curated moments of this curious cat captured on camera.\n\nEnjoy these genuine cat moments. Sources are listed below.\n\n\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\nSources & Creative Commons Attribution:\n\u2022 Clip: BellUpBro (Creative Commons Attribution license (reuse allowed))\n\u2022 Clip: JamPak (Creative Commons Attribution license (reuse allowed))\n\u2022 Clip: PexBell (Creative Commons Attribution license (reuse allowed))\n\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n#cats #catlife #catoftheday #kittylove #catzoomies",
+  "tags": [
+    "felinefriends",
+    "catzoomies",
+    "funnyvideos",
+    "wholesomepets",
+    "dailycatdose",
+    "cutepets",
+    "funnycats",
+    "petlovers",
+    "shorts",
+    "catmoments",
+    "cats",
+    "kittylove"
+  ],
+  "hashtags": "#shorts #petlovers #funnycats #felinefriends #indoorcat",
+  "tiktok": {
+    "caption": "Would You Forgive Our Little Lion For Doing This (Watch The Reaction) \ud83d\ude02\ud83d\udc3e Credit: BellUpBro #shorts #funnyvideos #catlife #catmoments #felinefriends",
+    "hashtags": "#shorts #funnyvideos #catlife #catmoments #felinefriends"
+  },
+  "instagram": {
+    "caption": "Would You Forgive Our Little Lion For Doing This (Watch The Reaction) \ud83d\udc31\u2728\n\nCredit: BellUpBro, JamPak\n\n#catsofyoutube #meow #catlover #catzoomies #felinefriends",
+    "hashtags": "#catsofyoutube #meow #catlover #catzoomies #felinefriends"
+  },
+  "credits": [
+    {
+      "clip_index": 1,
+      "source": "cache_tsjBGPbkwPk.mp4",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "license_status": "verified",
+      "credit": "BellUpBro",
+      "video_url": "https://www.youtube.com/watch?v=tsjBGPbkwPk"
+    },
+    {
+      "clip_index": 2,
+      "source": "cache_G7LjJakFRKc.mp4",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "license_status": "verified",
+      "credit": "JamPak",
+      "video_url": "https://www.youtube.com/watch?v=G7LjJakFRKc"
+    },
+    {
+      "clip_index": 3,
+      "source": "cache_G7LjJakFRKc.mp4",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "license_status": "verified",
+      "credit": "JamPak",
+      "video_url": "https://www.youtube.com/watch?v=G7LjJakFRKc"
+    },
+    {
+      "clip_index": 4,
+      "source": "C:\\LionReel\\cache\\cache_QbtGv-joDJ8.mp4",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "license_status": "verified",
+      "credit": "PexBell",
+      "video_url": "https://www.youtube.com/watch?v=QbtGv-joDJ8"
+    }
+  ]
+}

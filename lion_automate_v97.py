@@ -1891,7 +1891,7 @@ class LionReelV97Pipeline:
             "ANIMAL_MODE": "cat",
             "VIDEO_TYPE": "short",
             "LANGUAGE": "en",
-            "LAYOUT_MODE": "smart_crop",
+            "LAYOUT_MODE": "auto",
             "OUTPUT_COUNT": 1
         }
         if os.path.exists(BENCHMARK_CONFIG):
@@ -2527,7 +2527,7 @@ class LionReelV97Pipeline:
         Renders one video (Short or Compilation) strictly honoring user-configured clips count and clip duration.
         """
         cfg = self.load_config()
-        layout_mode = layout_mode or cfg.get("LAYOUT_MODE", "smart_crop")
+        layout_mode = layout_mode or cfg.get("LAYOUT_MODE", "auto")
         layout_mode = "smart_crop" if layout_mode == "smart_crop_only" else layout_mode
         verify_layout_gate_compatibility(layout_mode)
 
@@ -2839,7 +2839,12 @@ class LionReelV97Pipeline:
             # -------------------------------------------------------------
             # AUTOPILOT CANDIDATE RESERVATION
             # Reserves planned clips directly from fulfillment_plan without pauses.
+            # On resume, excludes already-preserved clips and sources already at cap
+            # so a resumed job can never re-reserve or duplicate an already-rendered clip.
             # -------------------------------------------------------------
+            from keep_work import get_preserved_rendered_clips as _get_preserved_s1
+            from bank_enlist import can_add_clip_to_rendered_pool as _can_add_s1, _clip_source_base as _src_base_s1
+            preserved_s1 = _get_preserved_s1(work_job_dir, target_clips_count)
             reserved_clips = []
             for idx_c, p_clip in enumerate(fulfillment_plan.clips):
                 c_copy = dict(p_clip)
@@ -2861,11 +2866,65 @@ class LionReelV97Pipeline:
                 c_copy.setdefault("title", f"Clip {idx_c+1}")
                 c_copy.setdefault("times_used", 0)
                 c_copy.setdefault("is_verified", 1)
+
+                if preserved_s1:
+                    chk_s1 = _can_add_s1(c_copy, preserved_s1 + reserved_clips, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                    if not chk_s1["allowed"]:
+                        log(f"  [RESUME FILTER] Skipping planned candidate {c_copy['clip_id']} ({chk_s1['reason']})", "INFO")
+                        continue
+
                 reserved_clips.append(c_copy)
                 try:
                     self.ledger.reserve_clip_by_id(c_copy["clip_id"], job_id)
                 except Exception:
                     pass
+
+            # If resume filtering reduced reserved_clips below remaining need, top up from ledger excluding preserved clips/capped sources
+            if preserved_s1:
+                remaining_need_s1 = max(0, target_clips_count - len(preserved_s1))
+                if len(reserved_clips) < remaining_need_s1:
+                    try:
+                        excl_cids = [c.get("clip_id") for c in (preserved_s1 + reserved_clips) if c.get("clip_id")]
+                        excl_srcs = []
+                        if not allow_reuse:
+                            from clip_ledger import MAX_CLIPS_PER_SOURCE_SHORT
+                            cap_per_src = min(MAX_CLIPS_PER_SOURCE_SHORT, max(1, target_clips_count // 2)) if target_clips_count <= 8 else max(2, target_clips_count // 2)
+                            src_cnts = {}
+                            for pc in (preserved_s1 + reserved_clips):
+                                sk = _src_base_s1(pc)
+                                if sk:
+                                    src_cnts[sk] = src_cnts.get(sk, 0) + 1
+                                    if src_cnts[sk] >= cap_per_src:
+                                        excl_srcs.append(sk)
+                                        if pc.get("source"):
+                                            excl_srcs.append(pc["source"])
+                        extra_needed = remaining_need_s1 - len(reserved_clips)
+                        extra_res = self.ledger.reserve_clips_for_short(
+                            count=max(extra_needed, 2),
+                            animal_type=animal_mode,
+                            short_id=job_id,
+                            allow_reuse=allow_reuse,
+                            exclude_sources=excl_srcs or None,
+                            exclude_clip_ids=excl_cids or None,
+                            min_required=1,
+                            patience_budget_sec=0
+                        )
+                        for ec in (extra_res or []):
+                            chk_ec = _can_add_s1(ec, preserved_s1 + reserved_clips, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                            if chk_ec["allowed"]:
+                                ec_copy = dict(ec)
+                                src_ep = ec_copy.get("source_url_or_path") or ec_copy.get("source_path", "")
+                                ec_copy["source_url_or_path"] = src_ep
+                                ec_copy["source_path"] = src_ep
+                                ec_copy["dur_s"] = round(float(ec_copy.get("end_s", ec_copy.get("start_s", 0.0) + target_clip_sec)) - float(ec_copy.get("start_s", 0.0)), 2) or target_clip_sec
+                                ec_copy["license"] = source_licenses.license_of(src_ep, ec_copy.get("license"))
+                                ec_copy["uploader"] = source_licenses.creator_of(src_ep, ec_copy.get("uploader"))
+                                ec_copy["license_status"] = source_licenses.status_of(src_ep)
+                                reserved_clips.append(ec_copy)
+                            else:
+                                self.ledger.release_single_clip(ec.get("clip_id"))
+                    except Exception as e_top:
+                        log(f"  [RESUME FILTER] Top-up reservation info: {e_top}", "INFO")
 
             timer.stop_stage("reserve")
             card_status = fulfillment_plan.get_card_status_line()
@@ -2907,7 +2966,7 @@ class LionReelV97Pipeline:
                         "size_bytes": f_size
                     }
 
-            if not prepared_sources or all(not v["exists"] for v in prepared_sources.values()):
+            if (not prepared_sources or all(not v["exists"] for v in prepared_sources.values())) and not preserved_s1:
                 err_msg = "EMPTY_RESULT: No valid source files could be prepared on disk."
                 timer.stop_stage("prepare_sources")
                 sm.fail_stage(2, err_msg, code="EMPTY_RESULT")
@@ -2961,7 +3020,7 @@ class LionReelV97Pipeline:
                     "failed_count": fail_probe_cnt,
                     "reserved_clips": cur_reserved
                 }
-                if pass_probe_cnt == 0:
+                if pass_probe_cnt == 0 and not preserved_s1:
                     err_msg = f"EMPTY_RESULT: All {len(probed_sources)} candidate sources failed fail-fast quality/upscale checks."
                     sm.fail_stage(3, err_msg, code="EMPTY_RESULT")
                     raise EmptyResultError(err_msg)
@@ -3069,8 +3128,8 @@ class LionReelV97Pipeline:
             log(f"\n{'='*72}\nSTAGE A: FAST PRE-SCORING PREDICTED FRAMING BEFORE RENDER ({len(cur_reserved)} candidates)\n{'='*72}")
             timer.start_stage("stage_5_predict_framing")
             cache_stage_a = StageACache()
-            analyzer_ver = "v97"
-            thresh_hash = "sharp15_h88"
+            analyzer_ver = "v97_20261217b"
+            thresh_hash = f"sharp150_pet80_h88_{layout_mode}_{aspect_ratio}"
 
             for idx, clip_info in enumerate(cur_reserved):
                 sm.update_stage_progress(5, units_done=idx, units_total=len(cur_reserved), unit_type="candidates", note=f"Analyzing candidate {idx+1}/{len(cur_reserved)}")
@@ -3219,7 +3278,7 @@ class LionReelV97Pipeline:
                 plan = evaluate_stage_a_candidate_gate(
                     plan,
                     min_sharpness_floor=min_sharpness_floor,
-                    min_pet_presence=0.35,
+                    min_pet_presence=0.80,
                     min_score=0.88
                 )
                 score = plan.get("framing_score", 0.0)
@@ -3659,7 +3718,8 @@ class LionReelV97Pipeline:
             caption_pool = SINHALA_CAPTIONS if language == "si" else ENGLISH_CAPTIONS
 
             # TASK 7: Keep completed work across Retries and Resumes
-            from keep_work import get_preserved_rendered_clips, record_clip_rendered, get_preserved_summary
+            from keep_work import get_preserved_rendered_clips, record_clip_rendered, save_preserved_clips, get_preserved_summary
+            from bank_enlist import can_add_clip_to_rendered_pool
             preserved = get_preserved_rendered_clips(work_job_dir, target_clips_count)
             if preserved:
                 rendered_candidates_pool = list(preserved)
@@ -3866,17 +3926,35 @@ class LionReelV97Pipeline:
                     else:
                         passing_candidates = passing_candidates[:target_clips_count + 6]
 
+                # Filter out candidates already preserved in rendered_candidates_pool or exceeding source caps
+                if rendered_candidates_pool:
+                    filtered_passing = []
+                    for cand in passing_candidates:
+                        chk = can_add_clip_to_rendered_pool(cand, rendered_candidates_pool, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                        if chk["allowed"]:
+                            filtered_passing.append(cand)
+                        else:
+                            log(f"  [STAGE 6 SKIP] Dropping candidate {cand.get('clip_id')} before render ({chk['reason']})", "INFO")
+                            self.ledger.release_single_clip(cand.get("clip_id"))
+                    passing_candidates = filtered_passing
+
                 render_target = target_clips_count
                 max_render_workers = min(4, max(2, (os.cpu_count() or 4) // 3))
-                log(f"Stage 6 Rendering candidates using {max_render_workers} parallel workers (needed: {target_clips_count}, available queue: {len(passing_candidates)})...")
+                log(f"Stage 6 Rendering candidates using {max_render_workers} parallel workers (needed: {target_clips_count}, already ready: {len(rendered_candidates_pool)}, available queue: {len(passing_candidates)})...")
 
                 cand_queue = list(passing_candidates)
                 next_cand_idx = 0
                 active_futures = {}
 
                 with concurrent.futures.ThreadPoolExecutor(max_workers=max_render_workers) as executor:
-                    while next_cand_idx < len(cand_queue) and len(active_futures) < max_render_workers and len(rendered_candidates_pool) < render_target:
+                    while next_cand_idx < len(cand_queue) and len(active_futures) < max_render_workers and (len(rendered_candidates_pool) + len(active_futures)) < render_target:
                         cand = cand_queue[next_cand_idx]
+                        next_cand_idx += 1
+                        chk_q = can_add_clip_to_rendered_pool(cand, rendered_candidates_pool + list(active_futures.values()), target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                        if not chk_q["allowed"]:
+                            log(f"  [STAGE 6 SKIP] Skipping queued candidate {cand.get('clip_id')} ({chk_q['reason']})", "INFO")
+                            self.ledger.release_single_clip(cand.get("clip_id"))
+                            continue
                         clip_idx = len(rendered_candidates_pool) + len(active_futures)
                         f = executor.submit(
                             self._render_and_gate_candidate,
@@ -3885,7 +3963,6 @@ class LionReelV97Pipeline:
                             aspect_ratio, out_w, out_h
                         )
                         active_futures[f] = cand
-                        next_cand_idx += 1
 
                     while active_futures and len(rendered_candidates_pool) < render_target:
                         done, _ = concurrent.futures.wait(
@@ -3902,18 +3979,23 @@ class LionReelV97Pipeline:
                                 ok, cid, meta_obj, c_ret = False, cand.get("clip_id"), None, cand
 
                             if ok and meta_obj:
-                                rendered_candidates_pool.append(meta_obj)
-                                done_count = len(rendered_candidates_pool)
-                                pct = int((done_count / float(render_target)) * 100)
-                                sm.update_stage_progress(
-                                    6, units_done=done_count, units_total=target_clips_count,
-                                    unit_type="clips", note=f"Rendered {done_count} of {target_clips_count} clips ({pct}%)"
-                                )
-                                log(f"Stage 6 Clip {done_count}/{render_target} rendered and verified: {meta_obj['source']}")
-                                try:
-                                    record_clip_rendered(work_job_dir, meta_obj)
-                                except Exception:
-                                    pass
+                                chk_add = can_add_clip_to_rendered_pool(meta_obj, rendered_candidates_pool, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                                if not chk_add["allowed"]:
+                                    log(f"  [STAGE 6 GUARD] Refusing duplicate/over-cap rendered clip {cid} ({chk_add['reason']})", "WARN")
+                                    self.ledger.release_single_clip(cid)
+                                else:
+                                    rendered_candidates_pool.append(meta_obj)
+                                    done_count = len(rendered_candidates_pool)
+                                    pct = int((done_count / float(render_target)) * 100)
+                                    sm.update_stage_progress(
+                                        6, units_done=done_count, units_total=target_clips_count,
+                                        unit_type="clips", note=f"Rendered {done_count} of {target_clips_count} clips ({pct}%)"
+                                    )
+                                    log(f"Stage 6 Clip {done_count}/{render_target} rendered and verified: {meta_obj['source']}")
+                                    try:
+                                        record_clip_rendered(work_job_dir, meta_obj)
+                                    except Exception:
+                                        pass
                             else:
                                 rej_msg = c_ret.get('reason', 'FAILED') if isinstance(c_ret, dict) else 'FAILED'
                                 grown = isinstance(c_ret, dict) and c_ret.get("keep_window")
@@ -3931,8 +4013,14 @@ class LionReelV97Pipeline:
                                 if dropped_children:
                                     log(f"  [CHILD ABORT] Dropped {len(dropped_children)} pending repeat children of failed parent {cid}", "INFO")
 
-                            if len(rendered_candidates_pool) + len(active_futures) < render_target and next_cand_idx < len(cand_queue):
+                            while (len(rendered_candidates_pool) + len(active_futures)) < render_target and len(active_futures) < max_render_workers and next_cand_idx < len(cand_queue):
                                 next_cand = cand_queue[next_cand_idx]
+                                next_cand_idx += 1
+                                chk_n = can_add_clip_to_rendered_pool(next_cand, rendered_candidates_pool + list(active_futures.values()), target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                                if not chk_n["allowed"]:
+                                    log(f"  [STAGE 6 SKIP] Skipping next queued candidate {next_cand.get('clip_id')} ({chk_n['reason']})", "INFO")
+                                    self.ledger.release_single_clip(next_cand.get("clip_id"))
+                                    continue
                                 clip_idx = len(rendered_candidates_pool) + len(active_futures)
                                 next_f = executor.submit(
                                     self._render_and_gate_candidate,
@@ -3941,13 +4029,20 @@ class LionReelV97Pipeline:
                                     aspect_ratio, out_w, out_h
                                 )
                                 active_futures[next_f] = next_cand
-                                next_cand_idx += 1
 
                     for rem_f, rem_cand in list(active_futures.items()):
                         try:
                             rem_ok, rem_cid, rem_meta, _ = rem_f.result()
-                            if rem_ok and len(rendered_candidates_pool) < target_clips_count:
-                                rendered_candidates_pool.append(rem_meta)
+                            if rem_ok and rem_meta and len(rendered_candidates_pool) < target_clips_count:
+                                chk_rem = can_add_clip_to_rendered_pool(rem_meta, rendered_candidates_pool, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                                if chk_rem["allowed"]:
+                                    rendered_candidates_pool.append(rem_meta)
+                                    try:
+                                        record_clip_rendered(work_job_dir, rem_meta)
+                                    except Exception:
+                                        pass
+                                else:
+                                    self.ledger.release_single_clip(rem_cid)
                             else:
                                 self.ledger.release_single_clip(rem_cid)
                         except Exception:
@@ -3958,53 +4053,92 @@ class LionReelV97Pipeline:
                         self.ledger.release_single_clip(cand_queue[next_cand_idx].get("clip_id"))
                         next_cand_idx += 1
 
-                # Immediate replenishment: check if ledger already has verified candidates ready
-                if len(rendered_candidates_pool) < target_clips_count:
+                # Immediate replenishment: drain already-verified ledger clips before ever entering a slow YouTube harvest
+                tried_rep_cids = set(c.get("clip_id") for c in rendered_candidates_pool if c.get("clip_id"))
+                rep_round = 0
+                while len(rendered_candidates_pool) < target_clips_count and rep_round < 6:
+                    rep_round += 1
                     deficit = target_clips_count - len(rendered_candidates_pool)
                     try:
-                        rendered_sources = [c.get("source") for c in rendered_candidates_pool if c.get("source")]
-                        rendered_cids = [c.get("clip_id") for c in rendered_candidates_pool if c.get("clip_id")]
+                        from bank_enlist import _clip_source_base as _rep_src_base
+                        from clip_ledger import MAX_CLIPS_PER_SOURCE_SHORT as _MAX_PER_SRC_SHORT
+                        # First round prefers completely new sources; later rounds only exclude sources at their per-source cap (2 for shorts)
+                        if rep_round == 1 and target_clips_count <= 8:
+                            excl_sources = [c.get("source") for c in rendered_candidates_pool if c.get("source")]
+                        elif target_clips_count <= 8 and not allow_reuse:
+                            cap_lim = min(_MAX_PER_SRC_SHORT, max(1, target_clips_count // 2))
+                            sc_map = {}
+                            excl_sources = []
+                            for rc in rendered_candidates_pool:
+                                sk = _rep_src_base(rc)
+                                if sk:
+                                    sc_map[sk] = sc_map.get(sk, 0) + 1
+                                    if sc_map[sk] >= cap_lim:
+                                        excl_sources.append(sk)
+                                        if rc.get("source"):
+                                            excl_sources.append(rc["source"])
+                        else:
+                            excl_sources = None
+
+                        failed_ids_now = (getattr(self, "_failed_in_job", {}) or {}).get("ids", {}) if (getattr(self, "_failed_in_job", {}) or {}).get("job") == job_id else {}
+                        exclude_cids_all = list(tried_rep_cids | set(failed_ids_now.keys()))
                         fresh_res = self.ledger.reserve_clips_for_short(
-                            count=deficit,
+                            count=max(deficit * 3, 4),
                             animal_type=animal_mode,
                             short_id=job_id,
                             allow_reuse=allow_reuse,
-                            exclude_sources=rendered_sources if target_clips_count <= 8 else None,
-                            exclude_clip_ids=rendered_cids,
+                            exclude_sources=excl_sources or None,
+                            exclude_clip_ids=exclude_cids_all or None,
                             min_required=1,
                             patience_budget_sec=0
                         )
-                        if fresh_res:
-                            log(f"Stage 6 immediately enlisting {len(fresh_res)} fresh verified clips from ledger to resolve deficit...")
-                            for fresh_cand in fresh_res:
-                                if len(rendered_candidates_pool) >= target_clips_count:
-                                    self.ledger.release_single_clip(fresh_cand["clip_id"])
-                                    continue
-                                f_idx = len(rendered_candidates_pool)
-                                f_ok, f_cid, f_meta, f_ret = self._render_and_gate_candidate(
-                                    fresh_cand, work_job_dir, clip_checkpoints_dir,
-                                    target_clip_sec, layout_mode, job_id, f_idx,
-                                    aspect_ratio, out_w, out_h
-                                )
-                                if f_ok and f_meta:
+                        if not fresh_res:
+                            if rep_round == 1 and excl_sources:
+                                continue
+                            break
+                        log(f"Stage 6 immediately enlisting {len(fresh_res)} fresh verified clips from ledger to resolve deficit (round {rep_round})...")
+                        added_new_tried = False
+                        for fresh_cand in fresh_res:
+                            fcid = fresh_cand.get("clip_id")
+                            if fcid and fcid not in tried_rep_cids:
+                                tried_rep_cids.add(fcid)
+                                added_new_tried = True
+                            if len(rendered_candidates_pool) >= target_clips_count:
+                                self.ledger.release_single_clip(fcid)
+                                continue
+                            chk_f = can_add_clip_to_rendered_pool(fresh_cand, rendered_candidates_pool, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                            if not chk_f["allowed"]:
+                                log(f"  [STAGE 6 SKIP] Replenishment candidate {fcid} skipped ({chk_f['reason']})", "INFO")
+                                self.ledger.release_single_clip(fcid)
+                                continue
+                            f_idx = len(rendered_candidates_pool)
+                            f_ok, f_cid, f_meta, f_ret = self._render_and_gate_candidate(
+                                fresh_cand, work_job_dir, clip_checkpoints_dir,
+                                target_clip_sec, layout_mode, job_id, f_idx,
+                                aspect_ratio, out_w, out_h
+                            )
+                            if f_ok and f_meta:
+                                chk_fa = can_add_clip_to_rendered_pool(f_meta, rendered_candidates_pool, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                                if chk_fa["allowed"]:
                                     rendered_candidates_pool.append(f_meta)
                                     log(f"Stage 6 Replenishment Clip {len(rendered_candidates_pool)}/{target_clips_count} rendered: {f_meta['source']}")
-                                    try:
-                                        with open(os.path.join(work_job_dir, "clips_rendered.json"), "w", encoding="utf-8") as f_crm:
-                                            json.dump(rendered_candidates_pool, f_crm, indent=2)
-                                    except Exception:
-                                        pass
+                                    save_preserved_clips(work_job_dir, rendered_candidates_pool)
                                 else:
-                                    f_rej = f_ret.get('reason', 'FAILED') if isinstance(f_ret, dict) else 'FAILED'
-                                    log(f"Stage 6 replenishment candidate {f_cid} rejected ({f_rej})", "WARN")
-                                    if isinstance(f_ret, dict) and f_ret.get("keep_window"):
-                                        self.ledger.release_single_clip(f_cid)
-                                        continue
-                                    if hasattr(self.ledger, "record_candidate_evaluation_failure"):
-                                        self.ledger.record_candidate_evaluation_failure(f_cid, score=f_ret.get("actual_score", 0.0) if isinstance(f_ret, dict) else 0.0, reason=f_rej)
-                                    self.ledger.release_single_clip(f_cid, reason=f_rej)
+                                    self.ledger.release_single_clip(f_cid)
+                            else:
+                                f_rej = f_ret.get('reason', 'FAILED') if isinstance(f_ret, dict) else 'FAILED'
+                                log(f"Stage 6 replenishment candidate {f_cid} rejected ({f_rej})", "WARN")
+                                if isinstance(f_ret, dict) and f_ret.get("keep_window"):
+                                    self.ledger.release_single_clip(f_cid)
+                                    continue
+                                if hasattr(self.ledger, "record_candidate_evaluation_failure"):
+                                    self.ledger.record_candidate_evaluation_failure(f_cid, score=f_ret.get("actual_score", 0.0) if isinstance(f_ret, dict) else 0.0, reason=f_rej)
+                                self.ledger.release_single_clip(f_cid, reason=f_rej)
+                        if not added_new_tried:
+                            break
                     except Exception as e_rep:
                         log(f"Stage 6 immediate replenishment info: {e_rep}", "INFO")
+                        break
 
                 if len(rendered_candidates_pool) < target_clips_count:
                     if len(rendered_candidates_pool) >= 1 and allow_reuse:
@@ -4122,6 +4256,7 @@ class LionReelV97Pipeline:
                                         avail_cands = [dict(r) for r in cur_cand.fetchall()]
 
                                     enlisted_any = False
+                                    failed_in_job_ids = (getattr(self, "_failed_in_job", {}) or {}).get("ids", {}) if (getattr(self, "_failed_in_job", {}) or {}).get("job") == job_id else {}
                                     for cand in avail_cands:
                                         if len(rendered_candidates_pool) >= target_clips_count:
                                             break
@@ -4132,7 +4267,8 @@ class LionReelV97Pipeline:
                                             animal_type=animal_mode,
                                             ledger=self.ledger,
                                             selected_clips=rendered_candidates_pool,
-                                            target_clips_count=target_clips_count
+                                            target_clips_count=target_clips_count,
+                                            refused_clip_ids=failed_in_job_ids
                                         )
                                         if eval_res["usable"]:
                                             f_idx = len(rendered_candidates_pool)
@@ -4143,11 +4279,14 @@ class LionReelV97Pipeline:
                                                 aspect_ratio, out_w, out_h
                                             )
                                             if f_ok and f_meta:
-                                                rendered_candidates_pool.append(f_meta)
-                                                enlisted_any = True
-                                                log(f"Stage 6 Bank Growth Clip {len(rendered_candidates_pool)}/{target_clips_count} rendered: {f_meta['source']}")
-                                                from keep_work import record_clip_rendered
-                                                record_clip_rendered(work_job_dir, f_meta)
+                                                chk_bg = can_add_clip_to_rendered_pool(f_meta, rendered_candidates_pool, target_clips_count=target_clips_count, allow_reuse=allow_reuse)
+                                                if chk_bg["allowed"]:
+                                                    rendered_candidates_pool.append(f_meta)
+                                                    enlisted_any = True
+                                                    log(f"Stage 6 Bank Growth Clip {len(rendered_candidates_pool)}/{target_clips_count} rendered: {f_meta['source']}")
+                                                    save_preserved_clips(work_job_dir, rendered_candidates_pool)
+                                                else:
+                                                    self.ledger.release_single_clip(f_cid)
                                             else:
                                                 f_rej = f_ret.get('reason', 'FAILED') if isinstance(f_ret, dict) else 'FAILED'
                                                 log(f"Stage 6 bank growth candidate {f_cid} rejected ({f_rej})", "WARN")
@@ -4210,12 +4349,7 @@ class LionReelV97Pipeline:
                                     trigger_background_harvest_if_needed(animal_mode, min_low_water_mark=24)
                                     
                                     # TASK 4: Keep rendered clips in clips_rendered.json and wait_checkpoint.json (state 'waiting_for_clips', resumable)
-                                    clips_rendered_manifest = os.path.join(work_job_dir, "clips_rendered.json")
-                                    try:
-                                        with open(clips_rendered_manifest, "w", encoding="utf-8") as f_crm:
-                                            json.dump(rendered_candidates_pool, f_crm, indent=2)
-                                    except Exception:
-                                        pass
+                                    save_preserved_clips(work_job_dir, rendered_candidates_pool)
 
                                     result_payload = {
                                         "job_id": job_id,
@@ -4376,9 +4510,11 @@ class LionReelV97Pipeline:
                 output_dur = item.get("output_dur_s", round(dur_s / speed, 2))
                 color_preset = item.get("color_preset", "natural")
 
+                from clip_ledger import source_key as _canonical_src_key
                 src_val = cand.get("source") or item.get("source_abs_path") or item.get("source") or "LionReel Archive"
                 src_path = item.get("source_abs_path") or cand.get("source_abs_path") or cand.get("source_path") or (cinfo.get("source_url_or_path") if isinstance(cinfo, dict) else "") or ""
-                src_id = cand.get("source_id") or item.get("source_id") or (cinfo.get("source_id") if isinstance(cinfo, dict) else "") or os.path.splitext(os.path.basename(str(src_val)))[0].replace("cache_", "")
+                raw_src_id = cand.get("source_id") or item.get("source_id") or (cinfo.get("source_id") if isinstance(cinfo, dict) else "") or str(src_val)
+                src_id = _canonical_src_key(raw_src_id) or os.path.splitext(os.path.basename(str(src_val)))[0].replace("cache_", "")
                 clip_mapping_data.append({
                     "clip_index": clip_idx + 1,
                     "clip_id": cid,
@@ -4393,7 +4529,7 @@ class LionReelV97Pipeline:
                     "speed": speed,
                     "output_duration": round(output_dur, 2),
                     "color_preset": color_preset,
-                    "crop_mode": plan.get("mode", "smart_crop"),
+                    "crop_mode": plan.get("mode") or item.get("crop_mode") or "smart_crop",
                     "is_clamped": bool(plan.get("is_clamped", False) or item.get("is_clamped", False) or (plan.get("mode") == "vertical_direct") or (cand.get("source_orientation") == "9:16 Vert") or (cand.get("orientation") == "vertical") or ("825" in str(src_val))),
                     "source_orientation": cand.get("source_orientation") or item.get("source_orientation", ""),
                     "peak_offset": round(max(0.5, min(dur_s - 0.5, float(cand.get("peak_s") or (start_s + dur_s * 0.40)) - start_s)), 2),
@@ -4418,7 +4554,15 @@ class LionReelV97Pipeline:
                 })
 
             expected_total_sec = round(sum(c["output_duration"] for c in clip_mapping_data), 2)
-            repeat_dur_sum = sum(c["output_duration"] for c in clip_mapping_data if c.get("is_repeat"))
+            _seen_base_ids = set()
+            repeat_dur_sum = 0.0
+            for c_m in clip_mapping_data:
+                b_id = c_m.get("base_clip_id") or c_m.get("clip_id")
+                is_dup = bool(c_m.get("is_repeat")) or (b_id and b_id in _seen_base_ids)
+                if b_id:
+                    _seen_base_ids.add(b_id)
+                if is_dup:
+                    repeat_dur_sum += float(c_m.get("output_duration") or 0.0)
             repeat_share_pct = round((repeat_dur_sum / expected_total_sec * 100.0), 1) if expected_total_sec > 0 else 0.0
             log(f"Stage 6 Active Total Duration: {expected_total_sec:.2f}s across {len(processed_clip_paths)} clips ({repeat_share_pct:.1f}% repeat share).")
 
@@ -4770,23 +4914,29 @@ class LionReelV97Pipeline:
             qa_passed, qa_report = run_full_qa(local_master_path, layout_mode=layout_mode, clip_mapping=clip_mapping_data, work_job_dir=work_job_dir, expected_aspect=aspect_ratio, target_dur=contract_target_sec)
             timer.stop_stage("qa")
 
-            # Auto-repair loop: up to 2 attempts for repeat spacing, audio loudness, and duration contract without re-rendering clips
+            # Auto-repair loop: up to 2 attempts for recoverable spacing, audio loudness, and duration contract without re-rendering clips
             repair_attempts = 0
             max_repairs = 2
             while not qa_passed and repair_attempts < max_repairs:
                 gates = qa_report.get("gates", {})
-                spacing_failed = (qa_report.get("repeat_spacing_gate", {}).get("passed") is False or gates.get("repeat_spacing_gate", {}).get("passed") is False or gates.get("gate_10_captions_and_spacing") is False)
-                loudness_failed = (gates.get("gate_3_broadcast_loudness") is False or gates.get("audio_loudness_gate", {}).get("passed") is False or qa_report.get("loudness", {}).get("passed") is False)
+                rs_gate = qa_report.get("repeat_spacing_gate", {}) or {}
+                has_unfixable_reuse = bool(rs_gate.get("reuse_violations") or rs_gate.get("usage_violations"))
+                has_reorderable_spacing = bool(rs_gate.get("consecutive_violations") or rs_gate.get("spacing_violations"))
+                spacing_failed = (rs_gate.get("passed") is False and has_reorderable_spacing and not has_unfixable_reuse)
+                loudness_failed = (gates.get("gate_3_broadcast_loudness") is False or (isinstance(gates.get("audio_loudness_gate"), dict) and gates.get("audio_loudness_gate", {}).get("passed") is False) or qa_report.get("loudness", {}).get("passed") is False)
                 dur_failed = (gates.get("gate_1b_duration_contract") is False)
 
-                # Only proceed with auto-repair if failure is recoverable without re-rendering clips
+                # Only proceed with auto-repair if failure is genuinely recoverable without re-rendering clips
                 if not (spacing_failed or loudness_failed or dur_failed):
+                    if has_unfixable_reuse:
+                        log(f"  [AUTO-REPAIR SKIPPED] Gate 10 failed due to duplicate/reuse violation ({rs_gate.get('reuse_violations') or rs_gate.get('usage_violations')}); reordering cannot fix it.", "WARN")
                     break
 
                 repair_attempts += 1
                 log(f"  [AUTO-REPAIR ATTEMPT {repair_attempts}/{max_repairs}] Diagnosing recoverable failure (spacing: {spacing_failed}, loudness: {loudness_failed}, duration: {dur_failed})...", "WARN")
 
                 if spacing_failed:
+                    timer.start_stage("concat")
                     try:
                         from fulfillment_planner import FulfillmentPlanner
                         planner = FulfillmentPlanner(ledger=self.ledger, reframer=self.reframer)
@@ -4818,8 +4968,11 @@ class LionReelV97Pipeline:
                         log(f"  [AUTO-REPAIR {repair_attempts}] Re-spaced clips and re-assembled concat.", "INFO")
                     except Exception as e_sp_rep:
                         log(f"  [AUTO-REPAIR {repair_attempts}] Spacing re-order error: {e_sp_rep}", "WARN")
+                    finally:
+                        timer.stop_stage("concat")
 
                 if loudness_failed or spacing_failed:
+                    timer.start_stage("audio")
                     try:
                         master_audio_ebu_r128(
                             in_video=raw_assembled,
@@ -4835,8 +4988,11 @@ class LionReelV97Pipeline:
                         log(f"  [AUTO-REPAIR {repair_attempts}] Re-mastered audio to EBU R128 and re-exported master.", "INFO")
                     except Exception as e_aud_rep:
                         log(f"  [AUTO-REPAIR {repair_attempts}] Audio re-master error: {e_aud_rep}", "WARN")
+                    finally:
+                        timer.stop_stage("audio")
 
                 if dur_failed and contract_target_sec:
+                    timer.start_stage("render")
                     try:
                         curr_m_dur = get_video_duration(local_master_path)
                         diff_dur = float(contract_target_sec) - curr_m_dur
@@ -4874,16 +5030,23 @@ class LionReelV97Pipeline:
                                 log(f"  [AUTO-REPAIR {repair_attempts}] Trimmed master to contract target {contract_target_sec:.1f}s", "INFO")
                     except Exception as e_dur_rep:
                         log(f"  [AUTO-REPAIR {repair_attempts}] Duration re-align error: {e_dur_rep}", "WARN")
+                    finally:
+                        timer.stop_stage("render")
 
                 # Re-assembling can leave the frame rate slightly off 30 fps: re-time it before QA
+                timer.start_stage("render")
                 try:
                     if not make_constant_30fps(local_master_path):
                         log(f"  [AUTO-REPAIR {repair_attempts}] Frame rate could not be made constant 30 fps; QA will report it.", "WARN")
                 except Exception as e_cfr:
                     log(f"  [AUTO-REPAIR {repair_attempts}] Frame rate re-time error: {e_cfr}", "WARN")
+                finally:
+                    timer.stop_stage("render")
 
                 # Re-run QA gate validation
+                timer.start_stage("qa")
                 qa_passed, qa_report = run_full_qa(local_master_path, layout_mode=layout_mode, clip_mapping=clip_mapping_data, work_job_dir=work_job_dir, expected_aspect=aspect_ratio, target_dur=contract_target_sec)
+                timer.stop_stage("qa")
                 if qa_passed:
                     log(f"  [AUTO-REPAIR SUCCESS] All QA gates passed on attempt {repair_attempts}!", "INFO")
                     break
@@ -4916,6 +5079,22 @@ class LionReelV97Pipeline:
                 err_msg = f"QA verdict {qa_report.get('verdict')}: " + "; ".join((unified_v.get("critical_errors") or unified_v.get("not_run_gates") or [])[:3])
                 sm.fail_stage(9, err_msg, code="QA_FAILED")
                 self.ledger.release_reservation(job_id)
+                qa_fail_payload = {
+                    "job_id": job_id,
+                    "status": "error",
+                    "success": False,
+                    "reason_code": "QA_FAILED",
+                    "error": err_msg,
+                    "failed_stage": "Final MP4 assembly & QA validation",
+                    "stage_index": 9,
+                    "exit_code": 1
+                }
+                for jr_target in [JOB_RESULT_FILE, os.path.join(work_job_dir, "job_result.json")]:
+                    try:
+                        with open(jr_target, "w", encoding="utf-8") as f_jr:
+                            json.dump(qa_fail_payload, f_jr, indent=2)
+                    except Exception:
+                        pass
                 self.update_pipeline_progress(
                     job_id, 9, "Final MP4 assembly & QA validation", 90,
                     candidate_reports=candidate_reports, error=err_msg,

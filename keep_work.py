@@ -26,8 +26,15 @@ def get_preserved_rendered_clips(job_dir: str, target_clips_count: int = 4) -> L
         try:
             with open(manifest_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            clips = data.get("rendered_clips", [])
+            if isinstance(data, list):
+                clips = data
+            elif isinstance(data, dict):
+                clips = data.get("rendered_clips", [])
+            else:
+                clips = []
             for c in clips:
+                if not isinstance(c, dict):
+                    continue
                 fpath = c.get("file") or c.get("path")
                 if not fpath:
                     continue
@@ -80,6 +87,54 @@ def get_preserved_rendered_clips(job_dir: str, target_clips_count: int = 4) -> L
 
     return preserved
 
+def _sanitize_clip_entry(clip_info: Dict[str, Any]) -> Dict[str, Any]:
+    """Return a JSON-serializable copy of a rendered clip descriptor."""
+    c_entry = {}
+    for k, v in clip_info.items():
+        if k in ("cand", "cinfo"):
+            continue
+        if k == "plan" and isinstance(v, dict):
+            c_entry["crop_mode"] = v.get("mode", c_entry.get("crop_mode", "smart_crop"))
+            continue
+        try:
+            json.dumps(v)
+            c_entry[k] = v
+        except Exception:
+            pass
+    if not c_entry.get("file") and c_entry.get("path"):
+        c_entry["file"] = c_entry["path"]
+    if not c_entry.get("crop_mode"):
+        plan_obj = clip_info.get("plan") or ((clip_info.get("cand") or {}).get("plan") if isinstance(clip_info.get("cand"), dict) else None)
+        if isinstance(plan_obj, dict) and plan_obj.get("mode"):
+            c_entry["crop_mode"] = plan_obj["mode"]
+    return c_entry
+
+
+def save_preserved_clips(job_dir: str, clips_list: List[Dict[str, Any]]) -> None:
+    """Writes the canonical {"rendered_clips": [...]} manifest, deduplicated by clip_id."""
+    if not job_dir:
+        return
+    try:
+        os.makedirs(job_dir, exist_ok=True)
+        manifest_path = os.path.join(job_dir, CLIPS_RENDERED_FILE)
+        deduped = []
+        seen = set()
+        for c in (clips_list or []):
+            if not isinstance(c, dict):
+                continue
+            entry = _sanitize_clip_entry(c)
+            cid = entry.get("clip_id")
+            if cid and cid in seen:
+                continue
+            if cid:
+                seen.add(cid)
+            deduped.append(entry)
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            json.dump({"rendered_clips": deduped}, f, indent=2)
+    except Exception:
+        pass
+
+
 def record_clip_rendered(job_dir: str, clip_info: Dict[str, Any]) -> None:
     """
     Appends or updates a rendered clip record in clips_rendered.json in job_dir.
@@ -93,7 +148,11 @@ def record_clip_rendered(job_dir: str, clip_info: Dict[str, Any]) -> None:
         if os.path.exists(manifest_path):
             try:
                 with open(manifest_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
+                    loaded = json.load(f)
+                if isinstance(loaded, list):
+                    data = {"rendered_clips": loaded}
+                elif isinstance(loaded, dict):
+                    data = loaded
             except Exception:
                 data = {"rendered_clips": []}
 
@@ -102,13 +161,13 @@ def record_clip_rendered(job_dir: str, clip_info: Dict[str, Any]) -> None:
         idx = clip_info.get("index")
         existing_idx = -1
         for i, c in enumerate(clips):
+            if not isinstance(c, dict):
+                continue
             if (cid and c.get("clip_id") == cid) or (idx is not None and c.get("index") == idx):
                 existing_idx = i
                 break
 
-        c_entry = dict(clip_info)
-        if not c_entry.get("file") and c_entry.get("path"):
-            c_entry["file"] = c_entry["path"]
+        c_entry = _sanitize_clip_entry(clip_info)
 
         if existing_idx >= 0:
             clips[existing_idx] = c_entry

@@ -650,9 +650,82 @@ def known_unusable(record: dict, min_seconds: float) -> str:
 # One 7.5 s window needs 12.5 s of source; short single-moment clips are welcome
 MIN_SOURCE_SECONDS = 20.0
 
+# Download H.264 (avc1) whenever YouTube has it, up to 1080p. AV1 and VP9 decode and seek many times
+# slower in every check and render step. Measured on the same kind of 1080p source: the channel-mark
+# check took 358 s on AV1 and 10 s on H.264.
+DOWNLOAD_FORMAT = (
+    "bestvideo[height<=1080][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]"
+    "/best[height<=1080][ext=mp4][vcodec^=avc1]"
+    "/bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]"
+    "/best[height<=1080][ext=mp4]/best"
+)
+
 # Old-reading rechecks are a one-time clean-up: they must not hold up a job for minutes.
 # Measured: 4.5 min spent rechecking to recover one window before a job could start downloading.
 RECHECK_MAX_SECONDS = 60.0
+
+
+# Channels that brand their videos: once one of a channel's videos is rejected for a corner logo or a
+# fixed channel mark, its other videos are skipped before downloading. Measured: a harvest downloaded
+# two videos from one channel, and each took about 4 minutes to be rejected for the same mark.
+MARKED_CHANNELS_FILE = "marked_channels.json"
+
+
+def _marked_channels_path() -> str:
+    return os.path.join(lion_paths.data_root(), MARKED_CHANNELS_FILE)
+
+
+def _load_marked_channels() -> dict:
+    try:
+        with open(_marked_channels_path(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def is_marked_channel(channel: str) -> bool:
+    return bool(channel) and channel.strip().lower() in _load_marked_channels()
+
+
+def remember_marked_channel(channel: str, video_id: str, reason: str) -> None:
+    """Records the channel, with the video and reason that showed its mark."""
+    if not channel:
+        return
+    marked = _load_marked_channels()
+    marked[channel.strip().lower()] = {"channel": channel, "video_id": video_id, "reason": reason[:200],
+                                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    path = _marked_channels_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(marked, f, indent=1)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def seed_marked_channels(ledger) -> None:
+    """Once, before the first harvest that keeps the list: the channels of sources already blocked
+    for a watermark or channel mark. Measured: one channel had 14 sources downloaded and blocked."""
+    if os.path.exists(_marked_channels_path()):
+        return
+    import pathlib
+    import sqlite3
+    try:
+        # Read-only, so seeding can never change the ledger. as_uri() handles Windows paths.
+        with sqlite3.connect(pathlib.Path(ledger.db_path).as_uri() + "?mode=ro", uri=True) as conn:
+            rows = conn.execute("SELECT source_path, reason FROM blocked_sources "
+                                "WHERE reason LIKE '%WATERMARK%' OR reason LIKE '%CHANNEL_MARK%'").fetchall()
+    except sqlite3.Error:
+        return
+    records = source_licenses.load_records()
+    for source_path, reason in rows:
+        video_id = source_licenses.video_id_from(source_path)
+        channel = (records.get(video_id) or {}).get("creator")
+        if channel:
+            remember_marked_channel(channel, video_id, reason or "")
 
 
 def harvest_target(missing: int) -> int:
@@ -748,6 +821,7 @@ def run_real_harvest_sync(
     ledger = ClipLedger()
     detector = PetDetector()
     wm_detector = WatermarkDetector()
+    seed_marked_channels(ledger)
 
     # Windows wrongly rejected by the old sharpness reading are the cheapest footage there is
     windows_rechecked = recheck_sharpness_rejects(ledger, detector, animal_mode, target_needed, t0,
@@ -769,8 +843,11 @@ def run_real_harvest_sync(
     sources_downloaded = []
 
     _log(f"STARTING REAL HARVEST | Target Needed: {target_needed} | Mode: {animal_mode} | Queries: {len(queries)}")
+    consecutive_bot_checks = 0
 
     for q in queries:
+        if consecutive_bot_checks >= 3:
+            break
         if time.time() - t0 > max_seconds:
             _log(f"Harvest time budget of {max_seconds:.0f}s reached.")
             break
@@ -820,9 +897,22 @@ def run_real_harvest_sync(
             # Legal gate: the video page itself must show a Creative Commons licence
             try:
                 lic_record = source_licenses.fetch_record(vid_id)
+                consecutive_bot_checks = 0
             except Exception as e_lic:
+                err_txt = str(e_lic)
                 rejects_by_reason["LICENSE_LOOKUP_FAILED"] = rejects_by_reason.get("LICENSE_LOOKUP_FAILED", 0) + 1
-                _log(f"Skipped {vid_id}: licence lookup failed ({e_lic})")
+                _log(f"Skipped {vid_id}: licence lookup failed ({err_txt})")
+                if "not a bot" in err_txt.lower() or "sign in to confirm" in err_txt.lower():
+                    consecutive_bot_checks += 1
+                    if consecutive_bot_checks >= 3:
+                        _log("HARVEST STOPPED: YouTube returned 3 consecutive anti-bot verification prompts; stopping harvest instead of retrying.", "WARN")
+                        return {
+                            "success": False,
+                            "blocker": "YOUTUBE_BOT_CHECK: YouTube requested sign-in / anti-bot verification",
+                            "exact_step": "Wait before harvesting again or sign in manually when prompted by YouTube.",
+                            "windows_verified": windows_verified,
+                            "time_taken_s": round(time.time() - t0, 3)
+                        }
                 continue
             source_licenses.save_record(vid_id, lic_record)
             if lic_record["status"] != source_licenses.VERIFIED or not lic_record.get("creator"):
@@ -837,13 +927,20 @@ def run_real_harvest_sync(
             uploader = lic_record["creator"]
             license_text = lic_record["license"]
             title = lic_record.get("title") or title
+            if is_marked_channel(uploader):
+                rejects_by_reason["MARKED_CHANNEL"] = rejects_by_reason.get("MARKED_CHANNEL", 0) + 1
+                _log(f"Skipped {vid_id}: {uploader} brands its videos with a logo or channel mark")
+                continue
             _log(f"Found candidate: '{title}' by {uploader} (ID: {vid_id}) [{license_text}]")
 
             # Download if under limit
             if len(sources_downloaded) < max_downloads:
                 _log(f"Downloading legal CC source: {vid_id}...")
                 ydl_opts_dl = {
-                    "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
+                    # H.264 first: AV1 and VP9 decode and seek many times slower in every check and
+                    # render step (one AV1 source took 6 minutes in the channel-mark check, an H.264
+                    # one 10 seconds). Other codecs only when a video has no H.264 version.
+                    "format": DOWNLOAD_FORMAT,
                     "outtmpl": os.path.join(CACHE_DIR, f"cache_{vid_id}.%(ext)s"),
                     "merge_output_format": "mp4",
                     "quiet": True,
@@ -882,6 +979,7 @@ def run_real_harvest_sync(
                 if has_wm:
                     rej = f"BLOCKED_WATERMARK: {wm_reason}"
                     ledger.mark_source_blocked(target_video, rej)
+                    remember_marked_channel(uploader, vid_id, rej)
                     rejects_by_reason["BLOCKED_WATERMARK"] = rejects_by_reason.get("BLOCKED_WATERMARK", 0) + 1
                     _log(f"Source {vid_id} rejected by watermark gate: {rej}")
                     continue
@@ -894,6 +992,7 @@ def run_real_harvest_sync(
                 if mark_res.get("passed") is False:
                     rej = f"BLOCKED_CHANNEL_MARK: {mark_res.get('reason')}"
                     ledger.mark_source_blocked(target_video, rej)
+                    remember_marked_channel(uploader, vid_id, rej)
                     rejects_by_reason["BLOCKED_CHANNEL_MARK"] = rejects_by_reason.get("BLOCKED_CHANNEL_MARK", 0) + 1
                     _log(f"Source {vid_id} rejected by channel mark gate: {rej}")
                     continue

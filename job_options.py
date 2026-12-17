@@ -209,8 +209,8 @@ def normalize_job_options(cfg: Dict[str, Any]) -> Tuple[bool, Dict[str, Any], Op
         return False, {}, f"Unknown animal mode '{raw_animal}'. Allowed: cat (feline), dog (canine), duo (mixed)"
     canonical_mode = ANIMAL_MAP[raw_animal]
 
-    # 3. Layout Mode
-    raw_layout = str(cfg.get("LAYOUT_MODE") or cfg.get("layout") or "smart_crop").strip().lower()
+    # 3. Layout Mode (default to 'auto'; strict vertical crop is explicit 'smart_crop_only')
+    raw_layout = str(cfg.get("LAYOUT_MODE") or cfg.get("layout") or "auto").strip().lower()
     if raw_layout not in LAYOUT_MAP:
         return False, {}, f"Unknown layout mode '{raw_layout}'. Allowed: smart_crop, blur_fit, auto"
     canonical_layout = LAYOUT_MAP[raw_layout]

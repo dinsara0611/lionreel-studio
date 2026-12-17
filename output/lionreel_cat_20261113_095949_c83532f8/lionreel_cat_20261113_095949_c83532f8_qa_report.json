@@ -1,0 +1,225 @@
+{
+  "video_file": "C:\\LionReel\\work\\lionreel_cat_20261113_095949_c83532f8\\lionreel_cat_20261113_095949_c83532f8.mp4",
+  "benchmark_config_hash": "1c8c1612e8b758fd9d1f7ba4608118096c55dc6a25ba5c22701893bcb82d852d",
+  "benchmark_thresholds": {
+    "min_sharpness_laplacian_540x960": 150.0,
+    "target_integrated_lufs": -14.0,
+    "target_true_peak_dbtp": -1.0
+  },
+  "gates": {
+    "gate_1_stream_specs": true,
+    "gate_1b_duration_contract": true,
+    "gate_1c_clip_count": true,
+    "gate_2_stream_defects": true,
+    "gate_3_broadcast_loudness": true,
+    "gate_4_pet_centering": true,
+    "gate_5_layout_fill": true,
+    "gate_6_watermark_cleanliness": true,
+    "gate_6b_clean_overlays": true,
+    "gate_7_peak_quality": true,
+    "gate_8_real_footage": true,
+    "gate_9_visual_sharpness": true,
+    "gate_10_captions_and_spacing": true
+  },
+  "gate_reasons": {
+    "gate_1_stream_specs": "Stream contract met",
+    "gate_2_stream_defects": "",
+    "gate_3_broadcast_loudness": "",
+    "gate_4_pet_centering": "",
+    "gate_5_layout_fill": "FULL_FRAME_FILL_VERIFIED",
+    "gate_7_peak_quality": "PEAK_FRAMING_VERIFIED",
+    "gate_8_real_footage": "",
+    "gate_9_visual_sharpness": "All clips meet sharpness floor",
+    "gate_1b_duration_contract": "Actual: 44.97s, Target: 45.00s, Diff: 0.03s (Contract: <= 1.00s)",
+    "gate_1c_clip_count": "Delivered 6 clips, config says 6",
+    "gate_6_watermark_cleanliness": "Clean corners (no watermark detected)",
+    "gate_6b_clean_overlays": "No burned-in source text in 6 clips"
+  },
+  "thumbnail_gate": {
+    "is_long_video": false,
+    "passed": true,
+    "report_path": null,
+    "report_summary": null
+  },
+  "duration_contract": {
+    "expected_duration_s": 45.0,
+    "real_duration_s": 44.97,
+    "duration_diff_s": 0.03,
+    "passed": true,
+    "reason": "Actual: 44.97s, Target: 45.00s, Diff: 0.03s (Contract: <= 1.00s)"
+  },
+  "clip_count_contract": {
+    "expected": 6,
+    "actual": 6,
+    "passed": true,
+    "reason": "Delivered 6 clips, config says 6"
+  },
+  "burned_in_text_gate": {
+    "passed": true,
+    "skipped": false,
+    "reason": "No burned-in source text in 6 clips"
+  },
+  "stream_specs": {
+    "passed": true,
+    "problems": [],
+    "reason": "Stream contract met",
+    "width": 1080,
+    "height": 1920,
+    "codec": "h264",
+    "profile": "High",
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "30/1",
+    "nb_frames": "1349",
+    "color_space": "bt709",
+    "color_transfer": "bt709",
+    "color_primaries": "bt709",
+    "audio_codec": "aac",
+    "audio_bit_rate": "193431",
+    "bitrate_kbps": 12121,
+    "duration_sec": 44.97
+  },
+  "defects": {
+    "passed": true,
+    "black_hits": 0,
+    "freeze_hits": 0,
+    "details": []
+  },
+  "loudness": {
+    "passed": true,
+    "integrated_lufs": -14.2,
+    "true_peak_dbtp": -1.9,
+    "lra": 6.8,
+    "target_lufs": -14.0,
+    "target_true_peak": -1.0,
+    "margin_lufs": 0.3,
+    "margin_tp": 0.9,
+    "sample_rate": 48000,
+    "channels": 2,
+    "drift_ms": 0.33,
+    "lufs_ok": true,
+    "tp_ok": true,
+    "rate_ok": true,
+    "ch_ok": true,
+    "drift_ok": true,
+    "measured_on": "final_file_ebur128"
+  },
+  "pet_centering": {
+    "passed": true,
+    "compliance_ratio": 0.938,
+    "visibility_ratio": 1.0,
+    "horizontal_ratio": 1.0,
+    "vertical_ratio": 1.0,
+    "size_ratio": 1.0,
+    "passed_frames": 15,
+    "detected_frames": 15,
+    "sampled_frames": 16,
+    "layout_mode": "smart_crop",
+    "details": [],
+    "centering_pct": 93.8
+  },
+  "layout_fill": {
+    "passed": true,
+    "reason": "FULL_FRAME_FILL_VERIFIED",
+    "checked_frames": 16
+  },
+  "watermark_gate": {
+    "passed": true,
+    "skipped": false,
+    "detected_corner": null,
+    "confidence": 0.0,
+    "reason": "Clean corners (no watermark detected)"
+  },
+  "peak_quality_gate": {
+    "passed": true,
+    "peak_vis_ratio": 1.0,
+    "peak_horiz_ratio": 1.0,
+    "evaluated_frames": 30,
+    "reason": "PEAK_FRAMING_VERIFIED"
+  },
+  "cartoon_classifier": {
+    "passed": true,
+    "mean_negative_probability": 0.125,
+    "negative_votes": 2,
+    "sampled_frames": 16
+  },
+  "sharpness": {
+    "passed": true,
+    "floor": 150.0,
+    "min_sharpness": 834.1,
+    "median_sharpness": 1069.2,
+    "failing_count": 0,
+    "total_evaluated": 6,
+    "reason": "All clips meet sharpness floor",
+    "clip_sharpness": [
+      1119.1,
+      1485.7,
+      848.9,
+      1019.4,
+      1596.4,
+      834.1
+    ],
+    "benchmark_floor": 150.0
+  },
+  "captions": {
+    "passed": true,
+    "violations": 0,
+    "checked_frames": 16
+  },
+  "source_guard": {
+    "passed": true
+  },
+  "repeat_spacing_gate": {
+    "passed": true,
+    "allow_reuse": false,
+    "reuse_violations": [],
+    "clips_evaluated": 6,
+    "target_spacing": 5,
+    "consecutive_violations": [],
+    "spacing_violations": [],
+    "usage_violations": [],
+    "max_repeat_count": 1,
+    "repeat_share_pct": 0.0,
+    "repeat_share_str": "0% repeat (100% unique moments)"
+  },
+  "repeat_share_pct": 0.0,
+  "repeat_share_str": "0% repeat (100% unique moments)",
+  "contact_sheet": "C:\\LionReel\\work\\lionreel_cat_20261113_095949_c83532f8\\lionreel_cat_20261113_095949_c83532f8_contact_sheet.png",
+  "model_version": "learned_ranker_v1791599602",
+  "freshness": {
+    "new_windows": 6,
+    "reused_windows": 0,
+    "total_windows": 6,
+    "new_footage_pct": 100.0,
+    "reused_footage_pct": 0.0,
+    "reused_details": [],
+    "reused_from_jobs": [],
+    "card_line": "New footage: 100% / Reused from earlier videos: 0%"
+  },
+  "freshness_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+  "status_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+  "verdict": "PASSED",
+  "overall_passed": true,
+  "unified_verdict": {
+    "badge": "PASSED",
+    "color": "green",
+    "status_label": "PASSED / BROADCAST READY",
+    "badge_class": "badge-success",
+    "critical_errors": [],
+    "not_run_gates": [],
+    "warnings": [],
+    "attention_items": [
+      "All QA gates passed with zero warnings."
+    ],
+    "diversity_stats": {
+      "total_clips": 6,
+      "unique_sources": 6,
+      "unique_windows": 6,
+      "unique_footage_sec": 45.0,
+      "repeat_share_pct": 0.0,
+      "max_uses_per_window": 1,
+      "over_cap_clips": [],
+      "overlapping_windows": []
+    }
+  }
+}

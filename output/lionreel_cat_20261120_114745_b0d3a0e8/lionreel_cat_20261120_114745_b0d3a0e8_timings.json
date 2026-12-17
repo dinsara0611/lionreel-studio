@@ -1,0 +1,109 @@
+{
+  "job_id": "lionreel_cat_20261120_114745_b0d3a0e8",
+  "wall_clock_start": "2026-11-20 11:47:46.842",
+  "wall_clock_end": "2026-11-20 11:58:05.677",
+  "total_wall_time_sec": 618.842,
+  "total_duration_sec": 618.842,
+  "sum_stages_sec": 617.264,
+  "unaccounted_sec": 1.578,
+  "unaccounted_pct": 0.26,
+  "stages": {
+    "startup": {
+      "duration_sec": 1.902,
+      "total_duration_sec": 1.902,
+      "exclusive_sec": 1.902,
+      "duration_ms": 1902.0,
+      "percentage": 0.31,
+      "share_pct": 0.31,
+      "start_epoch": 1795155466.8424685,
+      "end_epoch": 1795155468.7444685,
+      "count": 1,
+      "parent": null
+    },
+    "prepare": {
+      "duration_sec": 1.999,
+      "total_duration_sec": 1.999,
+      "exclusive_sec": 1.999,
+      "duration_ms": 1998.8,
+      "percentage": 0.32,
+      "share_pct": 0.32,
+      "start_epoch": 1795155468.7446582,
+      "end_epoch": 1795155470.743799,
+      "count": 1,
+      "parent": null
+    },
+    "harvest": {
+      "duration_sec": 592.325,
+      "total_duration_sec": 592.325,
+      "exclusive_sec": 592.325,
+      "duration_ms": 592324.6,
+      "percentage": 95.71,
+      "share_pct": 95.71,
+      "start_epoch": 1795155471.7813857,
+      "end_epoch": 1795156064.1057167,
+      "count": 1,
+      "parent": null
+    },
+    "reserve": {
+      "duration_sec": 0.912,
+      "total_duration_sec": 0.912,
+      "exclusive_sec": 0.912,
+      "duration_ms": 912.0,
+      "percentage": 0.15,
+      "share_pct": 0.15,
+      "start_epoch": 1795156064.1057167,
+      "end_epoch": 1795156065.017976,
+      "count": 1,
+      "parent": null
+    },
+    "prepare_sources": {
+      "duration_sec": 0.019,
+      "total_duration_sec": 0.019,
+      "exclusive_sec": 0.019,
+      "duration_ms": 19.3,
+      "percentage": 0.0,
+      "share_pct": 0.0,
+      "start_epoch": 1795156065.1609006,
+      "end_epoch": 1795156065.1802294,
+      "count": 1,
+      "parent": null
+    },
+    "ffprobe": {
+      "duration_sec": 0.172,
+      "total_duration_sec": 0.172,
+      "exclusive_sec": 0.172,
+      "duration_ms": 171.9,
+      "percentage": 0.03,
+      "share_pct": 0.03,
+      "start_epoch": 1795156065.2795901,
+      "end_epoch": 1795156065.4515061,
+      "count": 1,
+      "parent": null
+    },
+    "watermark": {
+      "duration_sec": 18.94,
+      "total_duration_sec": 18.94,
+      "exclusive_sec": 18.94,
+      "duration_ms": 18940.1,
+      "percentage": 3.06,
+      "share_pct": 3.06,
+      "start_epoch": 1795156065.5969605,
+      "end_epoch": 1795156084.536321,
+      "count": 1,
+      "parent": null
+    },
+    "stage_5_predict_framing": {
+      "duration_sec": 0.995,
+      "total_duration_sec": 0.995,
+      "exclusive_sec": 0.995,
+      "duration_ms": 995.5,
+      "percentage": 0.16,
+      "share_pct": 0.16,
+      "start_epoch": 1795156084.6659575,
+      "end_epoch": 1795156085.6692023,
+      "count": 1,
+      "parent": null
+    }
+  },
+  "table": "========================================================================\n  STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_cat_20261120_114745_b0d3a0e8\n  WALL CLOCK: 2026-11-20 11:47:46.842 -> 2026-11-20 11:58:05.677\n========================================================================\nSTAGE                        | TIME (s)   | TIME (ms)    | SHARE   \n------------------------------------------------------------------------\nharvest                      | 592.33     | 592325.0     |   95.7%\nffprobe                      | 0.17       | 172.0        |    0.0%\nwatermark                    | 18.94      | 18940.0      |    3.1%\nstage_5_predict_framing      | 0.99       | 995.0        |    0.2%\nstartup                      | 1.90       | 1902.0       |    0.3%\nprepare                      | 2.00       | 1999.0       |    0.3%\nreserve                      | 0.91       | 912.0        |    0.1%\nprepare_sources              | 0.02       | 19.0         |    0.0%\n------------------------------------------------------------------------\nSUBTOTAL (EXCLUSIVE)         | 617.26     | 617260.0     |   99.7%\nUNACCOUNTED GAP              | 1.58       | 1580.0       |    0.3%\n------------------------------------------------------------------------\nTOTAL WALL CLOCK TIME        | 618.84     | 618842.0     | 100.0%\n========================================================================"
+}

@@ -14,3 +14,8 @@ timestamp,source_name,source_path,license,status,reason
 2026-10-09T15:11:44.849702,cache_rHIm-jdjqoU.mp4,G:\My Drive\Cat make\raw\cache_rHIm-jdjqoU.mp4,Creative Commons Attribution 4.0,ACTIVE,No Copyright Zone
 2026-10-09T15:14:15.649784,cache_825Za_ZishQ.mp4,G:\My Drive\Cat make\raw\cache_825Za_ZishQ.mp4,Creative Commons Attribution 4.0,ACTIVE,Shorts Factory CC
 2026-10-09T15:15:38.561416,cache_zCBhhLo6lIM.mp4,G:\My Drive\Cat make\raw\cache_zCBhhLo6lIM.mp4,Creative Commons Attribution 4.0,ACTIVE,Cute Paws Compilations CC
+"2026-11-06T22:02:57.283528","cache_-keCFyxa1yo.mp4","C:\LionReel\cache\cache_-keCFyxa1yo.mp4","Creative Commons / Curated","BLOCKED","BLOCKED_WATERMARK (top_left: Static channel logo detected in top_left (badge area 12404px, std 0.0) in 2/6 windows)"
+"2026-11-08T17:56:24.073855","cache_Fca2befwnFw.mp4","C:\LionReel\cache\cache_Fca2befwnFw.mp4","Creative Commons / Curated","BLOCKED","BLOCKED_WATERMARK (bottom_left: WOA Network logo detected in bottom-left corner in 2/6 windows)"
+"2026-11-11T09:49:27.746062","cache_xAVH8sAJ9sg.mp4","C:\LionReel\cache\cache_xAVH8sAJ9sg.mp4","Creative Commons / Curated","BLOCKED","BLOCKED_WATERMARK (top_left: Static channel logo detected in top_left (badge area 7867px, std 1.9) in 2/6 windows)"
+"2026-11-24T10:06:14.324789","cache_tx6Jfl1U5vk.mp4","C:\LionReel\cache\cache_tx6Jfl1U5vk.mp4","Creative Commons / Curated","BLOCKED","BLOCKED_WATERMARK (top_right: Static channel logo detected in top_right (badge area 2915px, std 1.9) in 2/6 windows)"
+"2026-11-27T09:45:21.636271","cache_vp3JmEmiYKE.mp4","C:\LionReel\cache\cache_vp3JmEmiYKE.mp4","Creative Commons / Curated","BLOCKED","BLOCKED_WATERMARK (top_right: Static channel logo detected in top_right (badge area 2892px, std 2.0) in 2/6 windows)"

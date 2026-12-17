@@ -1,0 +1,133 @@
+{
+  "job_id": "lionreel_cat_20261208_160650_864edfe8",
+  "wall_clock_start": "2026-12-08 16:06:52.476",
+  "wall_clock_end": "2026-12-08 16:16:11.909",
+  "total_wall_time_sec": 559.434,
+  "total_duration_sec": 559.434,
+  "sum_stages_sec": 556.508,
+  "unaccounted_sec": 2.926,
+  "unaccounted_pct": 0.52,
+  "stages": {
+    "startup": {
+      "duration_sec": 1.96,
+      "total_duration_sec": 1.96,
+      "exclusive_sec": 1.96,
+      "duration_ms": 1960.0,
+      "percentage": 0.35,
+      "share_pct": 0.35,
+      "start_epoch": 1796726212.4760392,
+      "end_epoch": 1796726214.4360392,
+      "count": 1,
+      "parent": null
+    },
+    "prepare": {
+      "duration_sec": 6.587,
+      "total_duration_sec": 6.587,
+      "exclusive_sec": 6.587,
+      "duration_ms": 6587.2,
+      "percentage": 1.18,
+      "share_pct": 1.18,
+      "start_epoch": 1796726214.4361954,
+      "end_epoch": 1796726221.0238311,
+      "count": 1,
+      "parent": null
+    },
+    "harvest": {
+      "duration_sec": 1.096,
+      "total_duration_sec": 1.096,
+      "exclusive_sec": 1.096,
+      "duration_ms": 1095.6,
+      "percentage": 0.2,
+      "share_pct": 0.2,
+      "start_epoch": 1796726223.4183204,
+      "end_epoch": 1796726224.514217,
+      "count": 1,
+      "parent": null
+    },
+    "reserve": {
+      "duration_sec": 1.213,
+      "total_duration_sec": 1.213,
+      "exclusive_sec": 1.213,
+      "duration_ms": 1212.7,
+      "percentage": 0.22,
+      "share_pct": 0.22,
+      "start_epoch": 1796726224.514217,
+      "end_epoch": 1796726225.7278454,
+      "count": 1,
+      "parent": null
+    },
+    "prepare_sources": {
+      "duration_sec": 0.017,
+      "total_duration_sec": 0.017,
+      "exclusive_sec": 0.017,
+      "duration_ms": 16.6,
+      "percentage": 0.0,
+      "share_pct": 0.0,
+      "start_epoch": 1796726225.8769915,
+      "end_epoch": 1796726225.8934405,
+      "count": 1,
+      "parent": null
+    },
+    "ffprobe": {
+      "duration_sec": 0.254,
+      "total_duration_sec": 0.254,
+      "exclusive_sec": 0.254,
+      "duration_ms": 253.7,
+      "percentage": 0.05,
+      "share_pct": 0.05,
+      "start_epoch": 1796726225.9835265,
+      "end_epoch": 1796726226.2378268,
+      "count": 1,
+      "parent": null
+    },
+    "watermark": {
+      "duration_sec": 0.05,
+      "total_duration_sec": 0.05,
+      "exclusive_sec": 0.05,
+      "duration_ms": 49.5,
+      "percentage": 0.01,
+      "share_pct": 0.01,
+      "start_epoch": 1796726226.3269377,
+      "end_epoch": 1796726226.3758433,
+      "count": 1,
+      "parent": null
+    },
+    "stage_5_predict_framing": {
+      "duration_sec": 0.485,
+      "total_duration_sec": 0.485,
+      "exclusive_sec": 0.485,
+      "duration_ms": 485.2,
+      "percentage": 0.09,
+      "share_pct": 0.09,
+      "start_epoch": 1796726226.4889195,
+      "end_epoch": 1796726226.974553,
+      "count": 1,
+      "parent": null
+    },
+    "reframe": {
+      "duration_sec": 461.859,
+      "total_duration_sec": 461.859,
+      "exclusive_sec": 461.859,
+      "duration_ms": 461858.6,
+      "percentage": 82.56,
+      "share_pct": 82.56,
+      "start_epoch": 1796726227.062536,
+      "end_epoch": 1796726688.9217308,
+      "count": 1,
+      "parent": null
+    },
+    "waiting_for_footage": {
+      "duration_sec": 82.989,
+      "total_duration_sec": 82.989,
+      "exclusive_sec": 82.989,
+      "duration_ms": 82988.8,
+      "percentage": 14.83,
+      "share_pct": 14.83,
+      "start_epoch": 1796726688.9217308,
+      "end_epoch": 1796726771.9098074,
+      "count": 1,
+      "parent": null
+    }
+  },
+  "table": "========================================================================\n  STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_cat_20261208_160650_864edfe8\n  WALL CLOCK: 2026-12-08 16:06:52.476 -> 2026-12-08 16:16:11.909\n========================================================================\nSTAGE                        | TIME (s)   | TIME (ms)    | SHARE   \n------------------------------------------------------------------------\nharvest                      | 1.10       | 1096.0       |    0.2%\nffprobe                      | 0.25       | 254.0        |    0.0%\nwatermark                    | 0.05       | 50.0         |    0.0%\nstage_5_predict_framing      | 0.48       | 485.0        |    0.1%\nreframe                      | 461.86     | 461859.0     |   82.6%\nstartup                      | 1.96       | 1960.0       |    0.4%\nprepare                      | 6.59       | 6587.0       |    1.2%\nreserve                      | 1.21       | 1213.0       |    0.2%\nprepare_sources              | 0.02       | 17.0         |    0.0%\nwaiting_for_footage          | 82.99      | 82989.0      |   14.8%\n------------------------------------------------------------------------\nSUBTOTAL (EXCLUSIVE)         | 556.51     | 556510.0     |   99.5%\nUNACCOUNTED GAP              | 2.92       | 2920.0       |    0.5%\n------------------------------------------------------------------------\nTOTAL WALL CLOCK TIME        | 559.43     | 559434.0     | 100.0%\n========================================================================"
+}

@@ -1,0 +1,36 @@
+Most automated video tools run a basic crop and hope for the best.
+⠀
+I wanted to see what happens when you engineer autonomous video editing like production software.
+⠀
+Meet LionReel Studio — an end-to-end, local-first video production & computer vision QA platform I built from scratch (52,900+ lines of Python & Vanilla JS/CSS).
+⠀
+It turns verified Creative Commons footage into broadcast-ready 9:16 Shorts and 16:9 long-form compilations — replacing 3+ hours of manual timeline editing with a deterministic, verifiable pipeline.
+⠀
+Swipe through the 6 slides below to see the live studio UI, real YOLOX contact sheets, system architecture, and before/after benchmarks 👉
+⠀
+What’s engineered under the hood:
+⠀
+▸ Smart Framing & Peak Detection
+YOLOX ONNX subject tracking + OneEuroFilter smooth reframing + YAMNet audio & optical motion burst detection (93.8–95.8% centering compliance on CPU).
+⠀
+▸ 13 Automated QA Gates (Zero Fake Passes)
+Every render is verified via FFprobe & OpenCV for H.264 High bt709 30fps CFR specs, 0.00s duration contract accuracy, Laplacian sharpness (≥ 150), two-pass EBU R128 loudness (-14.0 LUFS / ≤ -1.0 dBTP), watermarks, burned-in text, CGI rejection, and zero black/freeze frames.
+⠀
+▸ Persistent SQLite Clip Ledger
+64-bit DCT perceptual hashing + two-phase reservation prevents duplicate footage within and across compilations while enforcing verified Creative Commons attribution.
+⠀
+▸ Human-in-the-Loop EDL & ML Ranker
+Interactive trim studio where cut ratings train a learned candidate ranker for future compilations.
+⠀
+▸ Crash-Safe 10-Stage Engine
+Immutable stage checkpoints, PID locks, 5s heartbeats, watchdog recovery, automated HTML/PDF QA reports, and SEO metadata generation.
+⠀
+▸ Zero-Framework Studio UI & 568 Automated Tests
+Plain HTML5, CSS3 design tokens, and ES6 JS with WCAG AA dark/light themes — backed by 82 Pytest & Chrome Playwright test suites.
+⠀
+The biggest lesson from building this:
+Getting one good AI demo is easy. Building strict contracts, canonical metrics, and automated QA gates so the system never lies about quality is where real engineering begins.
+⠀
+Would love your thoughts — especially from anyone building in Computer Vision, Media Pipelines, or Full-Stack Systems.
+⠀
+#SoftwareEngineering #ComputerVision #Python #FFmpeg #YOLOX #OpenCV #FullStackDevelopment #VideoEngineering #Automation #BuildInPublic

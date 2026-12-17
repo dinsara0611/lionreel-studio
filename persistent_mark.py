@@ -13,6 +13,7 @@ import numpy as np
 
 PROC_W = 640
 N_FRAMES = 40
+SAMPLE_WORKERS = 8          # ffmpeg frame reads running at once
 EDGE_MAG = 40
 PERSIST_SHARE = 0.70        # an edge present in at least 70% of samples is persistent
 MIN_BOX_W = 24
@@ -39,7 +40,14 @@ def _sample_gray(path, n=N_FRAMES):
     """
     n grey frames spread over the whole video, 640 px wide. Each frame is read with a fast ffmpeg
     seek: seeking with OpenCV took up to 5 minutes on long sources.
+
+    The frames are read 8 at a time, and each is the keyframe nearest its time (-noaccurate_seek):
+    the check needs frames spread over the video, not exact times. Exact seeks decode everything
+    from the previous keyframe, which took 358 s on a source with far-apart keyframes (23 s now,
+    same mark found).
     """
+    from concurrent.futures import ThreadPoolExecutor
+
     import timed_subprocess as subprocess
     cap = cv2.VideoCapture(path)
     try:
@@ -52,18 +60,21 @@ def _sample_gray(path, n=N_FRAMES):
         return []
     dur = total / fps
     out_h = max(2, int(round(h * PROC_W / w / 2.0)) * 2)
-    frames = []
-    for i in range(n):
+    def grab(i):
         t = dur * (0.04 + 0.92 * i / (n - 1))
-        cmd = [_ffmpeg_exe(), "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",
-               "-vf", f"scale={PROC_W}:{out_h}", "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"]
+        cmd = [_ffmpeg_exe(), "-v", "error", "-noaccurate_seek", "-ss", f"{t:.3f}", "-i", path,
+               "-frames:v", "1", "-vf", f"scale={PROC_W}:{out_h}", "-f", "rawvideo", "-pix_fmt", "gray",
+               "pipe:1"]
         try:
             res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
         except Exception:
-            continue
+            return None
         if len(res.stdout) == PROC_W * out_h:
-            frames.append(np.frombuffer(res.stdout, np.uint8).reshape(out_h, PROC_W))
-    return frames
+            return np.frombuffer(res.stdout, np.uint8).reshape(out_h, PROC_W)
+        return None
+
+    with ThreadPoolExecutor(SAMPLE_WORKERS) as pool:
+        return [f for f in pool.map(grab, range(n)) if f is not None]
 
 
 def _persistent_mask(frames):

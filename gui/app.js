@@ -5682,11 +5682,19 @@ function startLogsPolling() {
                 if (data.job_id && !state.currentJobId) {
                     state.currentJobId = data.job_id;
                 }
-                if (data.lines && data.lines.length > 0) {
-                    appendSequentialLogs(data.lines, data.job_id);
-                } else if (data.logs && data.logs.length > 0 && (!data.lines || data.lines.length === 0)) {
-                    appendRawLogs(data.logs);
+                if (typeof data.offset === "number") {
                     state.logOffset = data.offset;
+                }
+                if (data.reset) {
+                    if (state.seenLogKeys) state.seenLogKeys.clear();
+                    state.lastLogSeq = 0;
+                }
+                if (Array.isArray(data.lines)) {
+                    if (data.lines.length > 0) {
+                        appendSequentialLogs(data.lines, data.job_id);
+                    }
+                } else if (data.logs && data.logs.length > 0) {
+                    appendRawLogs(data.logs);
                 }
             }
         } catch (e) {
@@ -6351,10 +6359,10 @@ function renderCandidateReportsTable(reports) {
     if (btnRetrySmart) {
         btnRetrySmart.onclick = (e) => {
             e.stopPropagation();
-            state.config.LAYOUT_MODE = "smart_crop";
-            localStorage.setItem("lionreel_layout_mode", "smart_crop");
+            state.config.LAYOUT_MODE = "smart_crop_only";
+            localStorage.setItem("lionreel_layout_mode", "smart_crop_only");
             const selEl = document.getElementById("select-layout-mode");
-            if (selEl) selEl.value = "smart_crop";
+            if (selEl) selEl.value = "smart_crop_only";
             showToast("Switched layout to Smart crop. Starting new compilation job...", "info");
             state.currentJobId = null;
             startRenderPipeline();

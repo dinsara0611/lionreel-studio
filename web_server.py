@@ -279,6 +279,7 @@ DEFAULT_CONFIG = {
     "CHECK_DUPLICATES": True,
     "APPLY_COLOR_GRADING": False,
     "APPLY_SMART_CROP": True,
+    "LAYOUT_MODE": "auto",
     "ADD_BACKGROUND_MUSIC": True,
     "CHECK_AUDIO_LEVELS": True,
     "ENFORCE_ASPECT_RATIO": True,
@@ -897,8 +898,8 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                                 if detected_stage:
                                     break
 
-                            # Fallback: check job_result.json in job directory or root if stage was not caught from stages_state
-                            if CURRENT_JOB_ID:
+                            # Fallback: check job_result.json in job directory or root ONLY if stage was not caught from stages_state
+                            if CURRENT_JOB_ID and not detected_stage:
                                 jr_candidates = [
                                     os.path.join(WORK_DIR, CURRENT_JOB_ID, "job_result.json"),
                                     os.path.join(BASE_DIR, "job_result.json")
@@ -2248,16 +2249,25 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             new_offset = offset
             lines_list = []
             last_seq = req_seq
+            log_reset = False
 
             if active_log_file and os.path.exists(active_log_file):
                 try:
                     with open(active_log_file, "r", encoding="utf-8", errors="ignore") as f:
                         all_lines = f.readlines()
                     
-                    # Strict monotonic line numbering per job log file (Section 5)
-                    lines_list = format_log_lines_monotonic(all_lines, req_seq)
+                    # Detect log truncation/restart (e.g. auto-resume overwrote job.log) so client resets cleanly
+                    full_formatted = format_log_lines_monotonic(all_lines, 0)
+                    total_seq = full_formatted[-1]["seq"] if full_formatted else 0
+                    if req_seq > total_seq and total_seq > 0:
+                        log_reset = True
+                        lines_list = full_formatted
+                    else:
+                        lines_list = [p for p in full_formatted if p["seq"] > req_seq]
                     if lines_list:
                         last_seq = max([p["seq"] for p in lines_list])
+                    elif log_reset:
+                        last_seq = 0
 
                     # Backward compatibility raw logs chunk
                     with open(active_log_file, "r", encoding="utf-8", errors="ignore") as f:
@@ -2281,6 +2291,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 "job_id": target_job_id,
                 "lines": lines_list,
                 "last_seq": last_seq,
+                "reset": log_reset,
                 "logs": logs_text,
                 "offset": new_offset
             }).encode())
@@ -4334,6 +4345,41 @@ if __name__ == "__main__":
                     print(f"[AUTO-RESUME] Bank now has {rd['have']} fresh clips across {rd['sources']} sources (job needs {rd['need']} across {rd['sources_needed']}). Restarting {job_id}.", flush=True)
                     work_job_dir = os.path.join(WORK_DIR, job_id)
                     os.makedirs(work_job_dir, exist_ok=True)
+                    # Clear stale waiting/error job_result.json so a later stage failure is never overwritten by old CLIPS_SHORTFALL
+                    resume_running_payload = {
+                        "job_id": job_id,
+                        "status": "running",
+                        "success": None,
+                        "stage_index": 1,
+                        "stage_name": "Resuming job with fresh footage",
+                        "progress_pct": 0
+                    }
+                    for jr_p in (JOB_RESULT_FILE, os.path.join(work_job_dir, "job_result.json")):
+                        try:
+                            with open(jr_p, "w", encoding="utf-8") as f_jr_res:
+                                json.dump(resume_running_payload, f_jr_res, indent=2)
+                        except Exception:
+                            pass
+                    # Refresh deadline.json for the resumed attempt so search budget is not immediately negative
+                    try:
+                        from stage_estimator import StageEstimator
+                        from keep_work import get_preserved_rendered_clips
+                        _cfg_r = rd.get("cfg") or {}
+                        _tgt_c = int(_cfg_r.get("clips") or _cfg_r.get("clip_count") or rd.get("need") or 4)
+                        _done_c = len(get_preserved_rendered_clips(work_job_dir, _tgt_c))
+                        _rem_c = max(1, _tgt_c - _done_c)
+                        _clip_s = float(_cfg_r.get("clip_time") or 7.5)
+                        StageEstimator().compute_predicted_time_and_deadline(
+                            target_clips_count=_rem_c,
+                            target_clip_sec=_clip_s,
+                            contract_total_sec=float(_cfg_r.get("target_seconds") or (_tgt_c * _clip_s)),
+                            bank_verified_count=int(rd.get("have", 0)),
+                            start_epoch=time.time(),
+                            job_id=job_id,
+                            work_dir=work_job_dir
+                        )
+                    except Exception:
+                        pass
                     job_log_file = os.path.join(work_job_dir, "job.log")
                     launch_banner = f"=== Launching LionReel Automation Script (Job: {job_id}) ===\n"
                     with open(job_log_file, "w", encoding="utf-8") as f_jinit:

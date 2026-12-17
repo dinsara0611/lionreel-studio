@@ -575,13 +575,17 @@ def check_peak_quality_gate(video_path, layout_mode="smart_crop"):
                 or c.get("orientation") == "vertical"
                 or "vertical" in str(c.get("source_orientation", "")).lower()
             )
-            peak_times.append((cur_time + max(0.5, min(c_dur - 0.5, p_offset)), is_clamped))
+            is_whole_blur = bool(
+                layout_mode in ("auto", "blur_fit")
+                and (c.get("crop_mode") in ("blur_fit", "blur_fit_16_9") or c.get("mode") in ("blur_fit", "blur_fit_16_9"))
+            )
+            peak_times.append((cur_time + max(0.5, min(c_dur - 0.5, p_offset)), is_clamped, is_whole_blur))
             cur_time += c_dur
     else:
         n_segs = max(1, int(round(dur / 10.0)))
         seg_len = dur / float(n_segs)
         for s in range(n_segs):
-            peak_times.append((s * seg_len + (seg_len * 0.40), False))
+            peak_times.append((s * seg_len + (seg_len * 0.40), False, layout_mode == "blur_fit"))
 
     if len(peak_times) > 16:
         step = len(peak_times) / 16.0
@@ -602,7 +606,7 @@ def check_peak_quality_gate(video_path, layout_mode="smart_crop"):
     horiz_count = 0
 
     dt_offsets = (-0.2, 0.0, 0.2) if len(peak_times) > 8 else (-0.4, -0.2, 0.0, 0.2, 0.4)
-    for pt, is_clamped in peak_times:
+    for pt, is_clamped, is_whole_blur in peak_times:
         for dt in dt_offsets:
             t_sample = max(0.0, min(dur, pt + dt))
             pos = int(t_sample * fps)
@@ -629,7 +633,8 @@ def check_peak_quality_gate(video_path, layout_mode="smart_crop"):
                 is_vis = (inter_area / box_area >= 0.95)
 
             cx = ((bx1 + bx2) / 2.0) / float(w)
-            is_h = (0.25 <= cx <= 0.75) or (is_clamped and is_vis)
+            lo_x, hi_x = (0.20, 0.80) if is_whole_blur else (0.25, 0.75)
+            is_h = (lo_x <= cx <= hi_x) or (is_clamped and is_vis)
 
             if is_vis: vis_count += 1
             if is_h: horiz_count += 1
@@ -975,7 +980,8 @@ def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout
     vert_ratio = vert_passed_frames / float(det_eval) if detected_frames > 0 else 0.0
     size_ratio = size_passed_frames / float(det_eval) if detected_frames > 0 else 0.0
 
-    cent_passed = (compliance_ratio >= 0.85 or (vis_ratio >= 0.85 and horiz_ratio >= 0.85 and vert_ratio >= 0.85 and size_ratio >= 0.85)) and (pet_presence_ratio >= 0.35)
+    min_pet_presence = 0.80
+    cent_passed = (compliance_ratio >= 0.85 or (vis_ratio >= 0.85 and horiz_ratio >= 0.85 and vert_ratio >= 0.85 and size_ratio >= 0.85)) and (pet_presence_ratio >= min_pet_presence)
 
     med_sharp = float(np.median(sharpness_scores)) if sharpness_scores else 0.0
     low_sharp_ratio = low_sharp_count / max(1, len(sharpness_scores))
@@ -996,8 +1002,8 @@ def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout
     if not fill_passed:
         fail_reasons.append(f"Layout: {fill_reason}")
     if not cent_passed:
-        if pet_presence_ratio < 0.35:
-            fail_reasons.append(f"Pet presence: {pet_presence_ratio:.1%} (< 35%)")
+        if pet_presence_ratio < min_pet_presence:
+            fail_reasons.append(f"Pet presence: {pet_presence_ratio:.1%} (< {int(min_pet_presence * 100)}%)")
         else:
             fail_reasons.append(f"Centering: {compliance_ratio:.1%}")
     if not sharp_passed:
@@ -1103,6 +1109,18 @@ def check_source_guard(video_path):
     except Exception as e:
         # A guard that crashed did not check anything: not run, never a pass
         return {"passed": None, "reason": f"NOT_RUN: {e}", "error": str(e)}
+
+def _job_allows_reuse(work_job_dir):
+    """The job's own allow_reuse setting from job_config.json. None when it is not recorded."""
+    if not work_job_dir:
+        return None
+    try:
+        with open(os.path.join(work_job_dir, "job_config.json"), "r", encoding="utf-8") as f:
+            val = json.load(f).get("allow_reuse")
+        return val if isinstance(val, bool) else None
+    except Exception:
+        return None
+
 
 def check_repeat_spacing_gate(video_path, clip_mapping=None, work_job_dir=None):
     """
@@ -1227,14 +1245,23 @@ def check_repeat_spacing_gate(video_path, clip_mapping=None, work_job_dir=None):
         for b_id, cnt in usage_counts.items() if cnt > max_allowed
     ]
 
-    repeat_count = sum(1 for c in clips if (c.get("is_repeat") or c.get("uses_flag") == "Repeat" or c.get("is_repeat_cycle")))
+    # Counted from the clips themselves: every use of a moment after its first is a repeat
+    repeat_count = sum(cnt - 1 for cnt in usage_counts.values())
     rep_pct = round((repeat_count / max(1, len(clips))) * 100.0, 1) if clips else 0.0
     rep_str = f"{rep_pct:.1f}% repeat moments" if rep_pct > 0 else "0% repeat (100% unique moments)"
 
-    passed = (len(consecutive_violations) == 0 and len(usage_violations) == 0)
+    # Reuse off (the job setting): the same moment may not appear twice at all
+    allow_reuse = _job_allows_reuse(work_job_dir)
+    reuse_violations = []
+    if allow_reuse is False:
+        reuse_violations = [{"base_id": b_id, "times_used": cnt} for b_id, cnt in usage_counts.items() if cnt > 1]
+
+    passed = (len(consecutive_violations) == 0 and len(usage_violations) == 0 and len(reuse_violations) == 0)
 
     return {
         "passed": passed,
+        "allow_reuse": allow_reuse,
+        "reuse_violations": reuse_violations,
         "clips_evaluated": len(clips),
         "target_spacing": target_spacing,
         "consecutive_violations": consecutive_violations,
