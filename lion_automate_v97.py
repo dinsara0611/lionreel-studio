@@ -913,7 +913,7 @@ class SubjectReframer:
             "pet_boxes": pet_boxes
         }
 
-    def plan_reframe(self, video_path, start_s, dur_s, animal_mode="cat", layout_mode="smart_crop", stricter=False, allow_slide=True, **kwargs):
+    def plan_reframe(self, video_path, start_s, dur_s, animal_mode="cat", layout_mode="auto", stricter=False, allow_slide=True, **kwargs):
         """
         LionReel Pro Smart Crop Auto Reframe:
         Plans smooth camera trajectory following pet with One-Euro filter + dead-zone + lookahead.
@@ -929,7 +929,7 @@ class SubjectReframer:
             **kwargs
         )
 
-    def analyze_and_plan_framing(self, video_path, start_s, dur_s, animal_mode="cat", layout_mode="smart_crop", stricter=False, allow_slide=True, **kwargs):
+    def analyze_and_plan_framing(self, video_path, start_s, dur_s, animal_mode="cat", layout_mode="auto", stricter=False, allow_slide=True, **kwargs):
         """Plans reframe trajectory (alias for plan_reframe)."""
         return self.plan_reframe(
             video_path, start_s, dur_s,
@@ -943,7 +943,7 @@ class SubjectReframer:
     def analyze_and_plan(self, video_path=None, start_s=None, dur_s=None, **kwargs):
         return self.plan_reframe(video_path, start_s, dur_s, **kwargs)
 
-    def early_check_segment_gate(self, in_path, start_s, dur_s, plan, layout_mode="smart_crop", *args, **kwargs):
+    def early_check_segment_gate(self, in_path, start_s, dur_s, plan, layout_mode="auto", *args, **kwargs):
         if not hasattr(self, "engine"):
             self.engine = AutoReframeEngine(self.detector)
         return self.engine.early_check_segment_gate(in_path, start_s, dur_s, plan, layout_mode=layout_mode, *args, **kwargs)
@@ -956,7 +956,7 @@ class SubjectReframer:
             self.engine = AutoReframeEngine(self.detector)
         return self.engine.reframe_segment_ffmpeg(in_path, out_path, start_s, dur_s, plan, *args, **kwargs)
 
-    def verify_post_crop_gate(self, cropped_path, plan=None, layout_mode="smart_crop"):
+    def verify_post_crop_gate(self, cropped_path, plan=None, layout_mode="auto"):
         """
         QA Gate: on the cropped video, verify layout fill, pet centering, visual sharpness, and real footage.
         At least 88% of frames must have pet centered and content filling the 1080x1920 frame.
@@ -1988,6 +1988,13 @@ class LionReelV97Pipeline:
         log(f"Ledger updated: {ingested_count} qualified clips ingested into pool.")
         pool_status = self.ledger.get_pool_status(animal_mode)
         log(f"Current pool status: {pool_status['status_label']}")
+
+    def _get_failed_clip_ids(self, job_id):
+        """Returns the dict of clip_ids already refused in this job."""
+        failed = getattr(self, "_failed_clip_ids", None)
+        if isinstance(failed, dict) and failed.get("job_id") == job_id:
+            return failed.get("ids") or {}
+        return {}
 
     def _render_and_gate_candidate(self, cand, work_job_dir, clip_checkpoints_dir, target_clip_sec, layout_mode, job_id, clip_idx, aspect_ratio="9:16", out_w=1080, out_h=1920):
         """A clip refused once in a job is not rendered again in the same job."""
@@ -3133,7 +3140,7 @@ class LionReelV97Pipeline:
             log(f"\n{'='*72}\nSTAGE A: FAST PRE-SCORING PREDICTED FRAMING BEFORE RENDER ({len(cur_reserved)} candidates)\n{'='*72}")
             timer.start_stage("stage_5_predict_framing")
             cache_stage_a = StageACache()
-            analyzer_ver = "v97_20261217c"
+            analyzer_ver = "v97_20261218a"
             thresh_hash = f"sharp150_pet80_h88_{layout_mode}_{aspect_ratio}"
 
             for idx, clip_info in enumerate(cur_reserved):
@@ -3203,6 +3210,7 @@ class LionReelV97Pipeline:
                 is_verified_c = bool(clip_info.get("is_verified"))
                 plan = None
                 # TASK 6: Stored bank scores cannot be blindly used as pass results
+                # Also require exact layout_mode, aspect_ratio, out_w, out_h, crop_w and active_box parity with Stage 6
                 if should_remeasure_candidate(clip_info, current_gate_version="v97_fix2"):
                     plan = None
                 elif not is_repeat_cand and is_verified_c and clip_info.get("verified_plan"):
@@ -3212,6 +3220,15 @@ class LionReelV97Pipeline:
                         except: plan = None
                     elif isinstance(raw_p, dict):
                         plan = raw_p
+                    if plan and (
+                        plan.get("layout_mode") != layout_mode
+                        or plan.get("aspect_ratio") != aspect_ratio
+                        or plan.get("out_w") != out_w
+                        or plan.get("out_h") != out_h
+                        or not plan.get("crop_w")
+                        or not plan.get("active_box")
+                    ):
+                        plan = None
 
                 # Cache lookup (only for non-repeats to ensure zero copied metrics)
                 if not plan and not is_repeat_cand:
@@ -3267,6 +3284,11 @@ class LionReelV97Pipeline:
                         out_w=out_w,
                         out_h=out_h
                     )
+                    if isinstance(plan, dict):
+                        plan["layout_mode"] = layout_mode
+                        plan["aspect_ratio"] = aspect_ratio
+                        plan["out_w"] = out_w
+                        plan["out_h"] = out_h
                     timer.stop_stage("tracking")
 
                 score = plan.get("framing_score", 0.0)
@@ -3286,6 +3308,13 @@ class LionReelV97Pipeline:
                     min_pet_presence=0.80,
                     min_score=0.88
                 )
+                if plan.get("status") == "pass":
+                    early_ok_a, early_msg_a = self.reframer.early_check_segment_gate(
+                        local_src, start_s, dur_s, plan, layout_mode=layout_mode
+                    )
+                    if not early_ok_a:
+                        plan["status"] = "reject"
+                        plan["reason"] = f"EARLY_ABORT ({early_msg_a})"
                 score = plan.get("framing_score", 0.0)
                 sharpness = plan.get("sharpness", 0.0)
 
@@ -4003,10 +4032,12 @@ class LionReelV97Pipeline:
                                     except Exception:
                                         pass
                             else:
+                                from clip_ledger import is_layout_only_rejection as _is_layout_rej
                                 rej_msg = c_ret.get('reason', 'FAILED') if isinstance(c_ret, dict) else 'FAILED'
                                 grown = isinstance(c_ret, dict) and c_ret.get("keep_window")
+                                kept_in_bank = grown or _is_layout_rej(rej_msg)
                                 self.ledger.release_single_clip(cid, reason=None if grown else rej_msg)
-                                log(f"Stage 6 candidate {cid} rejected ({rej_msg}){', bank clip kept' if grown else ', marked rejected in ledger'}", "WARN")
+                                log(f"Stage 6 candidate {cid} rejected ({rej_msg}){', bank clip kept' if kept_in_bank else ', marked rejected in ledger'}", "WARN")
                                 # Child Abort: drop pending repeat children when a parent fails post-crop gate
                                 dropped_children = []
                                 for q_cand in list(cand_queue[next_cand_idx:]):
@@ -4086,7 +4117,7 @@ class LionReelV97Pipeline:
                         else:
                             excl_sources = None
 
-                        failed_ids_now = (getattr(self, "_failed_in_job", {}) or {}).get("ids", {}) if (getattr(self, "_failed_in_job", {}) or {}).get("job") == job_id else {}
+                        failed_ids_now = self._get_failed_clip_ids(job_id)
                         exclude_cids_all = list(tried_rep_cids | set(failed_ids_now.keys()))
                         fresh_res = self.ledger.reserve_clips_for_short(
                             count=max(deficit * 3, 4),
@@ -4176,6 +4207,10 @@ class LionReelV97Pipeline:
                         wait_state["last_verified_count"] = baseline_ready
                         log(f"  [SELF-HEALING] Stage 6 shortage: Entering waiting work loop (job: {job_id}, baseline_ready: {baseline_ready}, budget: {wait_state.get('wait_budget_sec', patience_budget):.0f}s)...", "INFO")
                         
+                        # TASK 3: Waiting time (including real harvest) is its own row in timings.json, never counted as reframe
+                        timer.stop_stage("reframe")
+                        timer.start_stage("waiting_for_footage")
+
                         # Search now instead of idling: nothing else adds footage during the wait
                         if not is_test_job:
                             try:
@@ -4185,10 +4220,6 @@ class LionReelV97Pipeline:
                                                       dry_run=False, max_seconds=patience_budget, logger=log)
                             except Exception as e_wait_h:
                                 log(f"Harvest during wait failed: {e_wait_h}", "WARN")
-
-                        # TASK 3: Waiting time is its own row in timings.json, never counted as reframe
-                        timer.stop_stage("reframe")
-                        timer.start_stage("waiting_for_footage")
 
                         trigger_background_harvest_if_needed(animal_mode, min_low_water_mark=max(24, target_clips_count))
 
@@ -4262,7 +4293,7 @@ class LionReelV97Pipeline:
                                         avail_cands = [dict(r) for r in cur_cand.fetchall()]
 
                                     enlisted_any = False
-                                    failed_in_job_ids = (getattr(self, "_failed_in_job", {}) or {}).get("ids", {}) if (getattr(self, "_failed_in_job", {}) or {}).get("job") == job_id else {}
+                                    failed_in_job_ids = self._get_failed_clip_ids(job_id)
                                     for cand in avail_cands:
                                         if len(rendered_candidates_pool) >= target_clips_count:
                                             break
@@ -4366,7 +4397,9 @@ class LionReelV97Pipeline:
                                         "clips_ready": len(rendered_candidates_pool),
                                         "clips_needed": target_clips_count,
                                         "rendered_clips": [c.get("clip_id") for c in rendered_candidates_pool],
-                                        "exit_code": 0,
+                                        "stage_index": 6,
+                                        "stage_name": "Reframe & render clip cuts",
+                                        "exit_code": 3,
                                         "success": False
                                     }
                                     for jr_target in [JOB_RESULT_FILE, os.path.join(work_job_dir, "job_result.json")]:
@@ -4383,9 +4416,10 @@ class LionReelV97Pipeline:
                             u_counts = self.ledger.get_pool_unified_counts(animal_type=animal_mode, last_n_jobs=3) if hasattr(self.ledger, "get_pool_unified_counts") else {}
                             found_now = u_counts.get("usable_now", 0)
                             status_msg = f"Finding new footage (need {needed_now} more, found {found_now}, verifying {verifying_cnt})"
+                            wait_pct = int(round((len(rendered_candidates_pool) / float(max(1, target_clips_count))) * 75))
                             self.update_pipeline_progress(
-                                job_id, 1, status_msg,
-                                int(round((len(rendered_candidates_pool) / float(target_clips_count)) * 60)),
+                                job_id, 6, status_msg,
+                                wait_pct,
                                 candidate_reports=candidate_reports,
                                 explicit_status="waiting_for_clips",
                                 clips_ready=len(rendered_candidates_pool),

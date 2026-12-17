@@ -212,7 +212,8 @@ def fast_analyze_source_segment(source_path: str, start_s: float, dur_s: float, 
             primary = matching[0]
             cy = primary["center"][1] / float(small.shape[0])
             box_h = (primary["box"][3] - primary["box"][1]) / float(small.shape[0])
-            if 0.28 <= cy <= 0.68 and 0.22 <= box_h <= 0.65:
+            # Match Auto framing & 16:9 reality: cats sitting lower/higher or filling up to 90% height are valid
+            if 0.18 <= cy <= 0.82 and 0.16 <= box_h <= 0.90:
                 well_centered += 1
 
     cap.release()
@@ -1091,25 +1092,55 @@ def run_real_harvest_sync(
                         )
                         _log(f"Window {cid} REJECTED: {rej_msg}")
                     else:
-                        # Passed all gates!
-                        phashes = compute_window_5_phashes(target_video, c_win["start_s"], c_win["end_s"])
-                        ledger.add_clip(
-                            clip_id=cid,
-                            source_id=f"cache_{vid_id}",
-                            source_url_or_path=target_video,
-                            license_name=license_text,
-                            start_s=c_win["start_s"],
-                            end_s=c_win["end_s"],
-                            frame_phashes=phashes,
-                            is_verified=1,
-                            framing_score=0.90,
-                            sharpness=native_sharpness,
-                            uploader=uploader,
-                            title=title,
-                            animal_type=animal_mode
-                        )
-                        windows_verified += 1
-                        _log(f"Window {cid} VERIFIED! (Sharpness: {native_sharpness:.1f}, Pet: {pet_ratio*100:.0f}%)")
+                        # 3. Screen burned-in source text before marking window verified so Stage 6 never wastes render time
+                        text_rej = None
+                        try:
+                            from overlay_text_detector import check_window_still_text
+                            text_res = check_window_still_text(target_video, c_win["start_s"], c_win["duration"])
+                            if text_res.get("passed") is False:
+                                text_rej = f"BURNED_IN_SOURCE_TEXT ({text_res.get('reason')})"
+                        except Exception:
+                            pass
+
+                        if text_rej:
+                            rejects_by_reason["BURNED_IN_SOURCE_TEXT"] = rejects_by_reason.get("BURNED_IN_SOURCE_TEXT", 0) + 1
+                            ledger.add_clip(
+                                clip_id=cid,
+                                source_id=f"cache_{vid_id}",
+                                source_url_or_path=target_video,
+                                license_name=license_text,
+                                start_s=c_win["start_s"],
+                                end_s=c_win["end_s"],
+                                frame_phashes=[],
+                                is_verified=0,
+                                sharpness=native_sharpness,
+                                framing_score=0.0,
+                                uploader=uploader,
+                                title=title,
+                                animal_type=animal_mode,
+                                rejection_reason=text_rej
+                            )
+                            _log(f"Window {cid} REJECTED: {text_rej}")
+                        else:
+                            # Passed all gates!
+                            phashes = compute_window_5_phashes(target_video, c_win["start_s"], c_win["end_s"])
+                            ledger.add_clip(
+                                clip_id=cid,
+                                source_id=f"cache_{vid_id}",
+                                source_url_or_path=target_video,
+                                license_name=license_text,
+                                start_s=c_win["start_s"],
+                                end_s=c_win["end_s"],
+                                frame_phashes=phashes,
+                                is_verified=1,
+                                framing_score=0.90,
+                                sharpness=native_sharpness,
+                                uploader=uploader,
+                                title=title,
+                                animal_type=animal_mode
+                            )
+                            windows_verified += 1
+                            _log(f"Window {cid} VERIFIED! (Sharpness: {native_sharpness:.1f}, Pet: {pet_ratio*100:.0f}%)")
 
                     curr_start += step
 

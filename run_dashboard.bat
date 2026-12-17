@@ -5,7 +5,9 @@ if "%LIONREEL_ROOT%"=="" set "PYTHONPYCACHEPREFIX=C:\LionReel\pycache"
 echo ============================================================
 echo   Starting LionReel Studio Dashboard...
 echo ============================================================
-if exist .venv\Scripts\python.exe (
+if exist "C:\LionReel\venv\Scripts\python.exe" (
+    "C:\LionReel\venv\Scripts\python.exe" web_server.py
+) else if exist .venv\Scripts\python.exe (
     ".venv\Scripts\python.exe" web_server.py
 ) else (
     python web_server.py

@@ -324,9 +324,15 @@ def update_stages_list_status(stages_list, computed_status, job_res=None):
             if s.get("status") in ("RUNNING", "WAITING"):
                 target_stage = s
                 break
+        if not target_stage and job_res and job_res.get("stage_index"):
+            want_id = int(job_res.get("stage_index"))
+            for s in stages_list:
+                if s.get("id") == want_id and s.get("status") != "DONE":
+                    target_stage = s
+                    break
         if not target_stage:
             for s in stages_list:
-                if s.get("id") == 1 and s.get("status") != "DONE":
+                if s.get("status") not in ("DONE", "SKIPPED"):
                     target_stage = s
                     break
         if target_stage:
@@ -846,7 +852,45 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     RUNNING_PROCESS = None
                     RUNNING_PROCESS_START_TIME = None
 
-                    if poll_res != 0:
+                    if poll_res == 3:
+                        # Exit code 3 means the engine paused cleanly in waiting_for_clips (resumable), NOT a crash/failure.
+                        existing_wait = None
+                        for jr_cand in [
+                            os.path.join(WORK_DIR, CURRENT_JOB_ID, "job_result.json") if CURRENT_JOB_ID else None,
+                            JOB_RESULT_FILE
+                        ]:
+                            if jr_cand and os.path.exists(jr_cand):
+                                try:
+                                    with open(jr_cand, "r", encoding="utf-8") as f_ew:
+                                        _d = json.load(f_ew)
+                                    if _d.get("status") in ("waiting_for_clips", "needs_sources"):
+                                        existing_wait = _d
+                                        break
+                                except Exception:
+                                    pass
+                        wait_payload = dict(existing_wait or {})
+                        wait_payload.update({
+                            "job_id": CURRENT_JOB_ID or wait_payload.get("job_id"),
+                            "status": wait_payload.get("status") or "waiting_for_clips",
+                            "resumable": True,
+                            "success": False,
+                            "reason_code": wait_payload.get("reason_code") or "CLIPS_SHORTFALL",
+                            "error": wait_payload.get("error") or "Waiting for fresh footage in background. Rendered clips are saved and will auto-resume.",
+                            "stage_index": wait_payload.get("stage_index") or 6,
+                            "stage_name": wait_payload.get("stage_name") or "Reframe & render clip cuts",
+                            "exit_code": 3,
+                            "elapsed_seconds": final_elapsed,
+                        })
+                        print(f"[Job Waiting] Job {wait_payload.get('job_id')} paused cleanly ({wait_payload.get('clips_ready', 0)}/{wait_payload.get('clips_needed', 0)} clips ready, resumable=True) | Exit code: 3")
+                        try:
+                            with open(JOB_RESULT_FILE, "w", encoding="utf-8") as f_w:
+                                json.dump(wait_payload, f_w, indent=2)
+                            if CURRENT_JOB_ID:
+                                with open(os.path.join(WORK_DIR, CURRENT_JOB_ID, "job_result.json"), "w", encoding="utf-8") as f_jw:
+                                    json.dump(wait_payload, f_jw, indent=2)
+                        except Exception:
+                            pass
+                    elif poll_res != 0:
                         job_log_path = os.path.join(WORK_DIR, CURRENT_JOB_ID, "job.log") if CURRENT_JOB_ID else None
                         stderr_tail = []
                         if job_log_path and os.path.exists(job_log_path):
@@ -977,10 +1021,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                         pass
 
             is_failed = False
+            is_waiting_result = bool(job_res and job_res.get("status") in ("waiting_for_clips", "needs_sources"))
             if not is_running:
-                if job_res and (job_res.get("status") in ("failed", "error") or job_res.get("success") is False):
+                if is_waiting_result and LAST_EXIT_CODE in (None, 0, 3):
+                    is_failed = False
+                elif job_res and (job_res.get("status") in ("failed", "error") or job_res.get("success") is False):
                     is_failed = True
-                elif LAST_EXIT_CODE is not None and LAST_EXIT_CODE != 0:
+                elif LAST_EXIT_CODE is not None and LAST_EXIT_CODE not in (0, 3):
                     is_failed = True
 
             is_waiting = False
@@ -990,11 +1037,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     if wait_checkpoint and wait_checkpoint.get("status") in ("waiting_for_clips", "needs_sources", "waiting"):
                         is_waiting = True
                         waiting_status = wait_checkpoint.get("status")
-                    elif job_res and job_res.get("status") in ("waiting_for_clips", "needs_sources"):
+                    elif is_waiting_result:
                         is_waiting = True
                         waiting_status = job_res.get("status")
                 else:
-                    if job_res and job_res.get("status") in ("waiting_for_clips", "needs_sources") and LAST_EXIT_CODE in (None, 0):
+                    if is_waiting_result and LAST_EXIT_CODE in (None, 0, 3):
                         is_waiting = True
                         waiting_status = job_res.get("status")
 
@@ -1250,7 +1297,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     "teaser": saved_jcfg.get("teaser"),
                     "pace": current_cfg.get("SPEED_PROFILE", "fast"),
                     "slicing": current_cfg.get("MOMENT_CUT_MODE", "peak_viral"),
-                    "layout": current_cfg.get("LAYOUT_MODE", "smart_crop"),
+                    "layout": saved_jcfg.get("layout") or current_cfg.get("LAYOUT_MODE", "auto"),
                     "repeat_share_pct": rep_pct
                 }
             else:
@@ -1262,7 +1309,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     "expected_total": planner_info.get("expected_total_sec") or (float(planner_info.get("target_clips_count") or current_cfg.get("TARGET_CLIPS") or 6) * float(planner_info.get("target_clip_sec") or current_cfg.get("SHORT_CLIP_SEC") or 7.5)),
                     "pace": current_cfg.get("SPEED_PROFILE", "fast"),
                     "slicing": current_cfg.get("MOMENT_CUT_MODE", "peak_viral"),
-                    "layout": current_cfg.get("LAYOUT_MODE", "smart_crop"),
+                    "layout": current_cfg.get("LAYOUT_MODE", "auto"),
                     "repeat_share_pct": rep_pct
                 }
 
@@ -4086,7 +4133,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     try:
                         job_cfg = job_options.load_or_verify_job_config(target_job)
                     except Exception:
-                        job_cfg = {"mode": "cat", "type": "compilation", "layout": "smart_crop"}
+                        job_cfg = {"mode": "cat", "type": "compilation", "layout": "auto"}
 
                     is_comp_job = str(job_cfg.get("type", "")).lower() in ("compilation", "long")
                     cmd = [
@@ -4094,7 +4141,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                         "--job-id", target_job,
                         "--mode", str(job_cfg.get("mode", "cat")),
                         "--type", str(job_cfg.get("type", "compilation")),
-                        "--layout", str(job_cfg.get("layout", "smart_crop")),
+                        "--layout", str(job_cfg.get("layout", "auto")),
                         "--clips", str(ready_clips)
                     ]
                     if not is_comp_job or ready_clips >= 10:
@@ -4167,7 +4214,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                     try:
                         job_cfg = job_options.load_or_verify_job_config(target_job)
                     except Exception:
-                        job_cfg = {"mode": "cat", "type": "short", "layout": "smart_crop"}
+                        job_cfg = {"mode": "cat", "type": "short", "layout": "auto"}
                     job_cfg["allow_reuse"] = True
                     job_options.save_job_config(target_job, job_cfg)
                     RUNNING_PROCESS_START_TIME = time.time()
