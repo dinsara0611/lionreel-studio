@@ -905,7 +905,7 @@ def run_real_harvest_sync(
                 if "not a bot" in err_txt.lower() or "sign in to confirm" in err_txt.lower():
                     consecutive_bot_checks += 1
                     if consecutive_bot_checks >= 3:
-                        _log("HARVEST STOPPED: YouTube returned 3 consecutive anti-bot verification prompts; stopping harvest instead of retrying.", "WARN")
+                        _log("HARVEST STOPPED: YouTube returned 3 consecutive anti-bot verification prompts; stopping harvest instead of retrying.")
                         return {
                             "success": False,
                             "blocker": "YOUTUBE_BOT_CHECK: YouTube requested sign-in / anti-bot verification",
