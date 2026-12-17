@@ -375,6 +375,11 @@ def evaluate_stage_a_candidate_gate(plan: dict, min_sharpness_floor: float = 150
     if not plan or not isinstance(plan, dict):
         return {"status": "reject", "reason": "EMPTY_PLAN", "framing_score": 0.0, "sharpness": 0.0}
 
+    # Preserve an already-rejected plan's real reason (e.g. PET_WIDER_THAN_FRAME, BLACK_BORDER_DETECTED)
+    # so it is never overwritten with INSUFFICIENT_PET_PRESENCE (0.0%) and never permanently destroys layout-only clips.
+    if plan.get("status") == "reject" and plan.get("reason"):
+        return plan
+
     sharpness = float(plan.get("sharpness", 0.0))
     pet_ratio = float(plan.get("pet_detected_ratio", 0.0))
     score = float(plan.get("framing_score", 0.0))
@@ -3128,7 +3133,7 @@ class LionReelV97Pipeline:
             log(f"\n{'='*72}\nSTAGE A: FAST PRE-SCORING PREDICTED FRAMING BEFORE RENDER ({len(cur_reserved)} candidates)\n{'='*72}")
             timer.start_stage("stage_5_predict_framing")
             cache_stage_a = StageACache()
-            analyzer_ver = "v97_20261217b"
+            analyzer_ver = "v97_20261217c"
             thresh_hash = f"sharp150_pet80_h88_{layout_mode}_{aspect_ratio}"
 
             for idx, clip_info in enumerate(cur_reserved):
@@ -3515,8 +3520,8 @@ class LionReelV97Pipeline:
                         c_end = float(r_cand["end_s"])
                         c_dur = c_end - c_start
 
-                        # Re-plan for current target ratio/resolution if needed
-                        if c_plan and (c_plan.get("aspect_ratio") != aspect_ratio or c_plan.get("out_w") != out_w):
+                        # Plan fresh if missing verified_plan (e.g. freshly harvested clip) or if target ratio/resolution/layout differs
+                        if not c_plan or not isinstance(c_plan, dict) or c_plan.get("status") != "pass" or c_plan.get("aspect_ratio") != aspect_ratio or c_plan.get("out_w") != out_w or c_plan.get("layout_mode") != layout_mode:
                             local_b_src_temp = ensure_local_source_copy(c_src)
                             if os.path.exists(local_b_src_temp):
                                 replanned = self.reframer.plan_reframe(
@@ -3678,6 +3683,7 @@ class LionReelV97Pipeline:
 
             proof_s5 = {
                 "items_count": len(passing_candidates),
+                "allow_empty": True,
                 "candidates_scanned": len(candidate_reports),
                 "passing_candidates": passing_candidates,
                 "candidate_reports": candidate_reports,

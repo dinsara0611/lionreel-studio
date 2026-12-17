@@ -3308,6 +3308,7 @@ function setRenderCardState(cardState, payload = {}) {
     const retryBtn = document.getElementById("btn-render-retry");
     const bgBtn = document.getElementById("btn-render-bg");
     const stopBtn = document.getElementById("btn-render-cancel");
+    const forceStopBtn = document.getElementById("btn-render-force-stop");
 
     // Strictly hide all buttons first to guarantee mutual exclusion
     if (editBtn) editBtn.style.display = "none";
@@ -3317,6 +3318,7 @@ function setRenderCardState(cardState, payload = {}) {
     if (retryBtn) retryBtn.style.display = "none";
     if (bgBtn) bgBtn.style.display = "none";
     if (stopBtn) stopBtn.style.display = "none";
+    if (forceStopBtn) forceStopBtn.style.display = "none";
 
     if (failBox) failBox.style.display = "none";
     if (heroCard) heroCard.classList.remove("failed");

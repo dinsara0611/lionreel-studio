@@ -215,6 +215,31 @@ class TestDec17ResumeAndQAFixes(unittest.TestCase):
         self.assertIn("min_pet_presence = 0.80", qa_src)
         self.assertIn("lo_x, hi_x = (0.20, 0.80) if is_whole_blur else (0.25, 0.75)", qa_src)
 
+    def test_09_stage_a_preserves_real_rejection_reason_and_stage5_allows_empty_and_force_stop_hidden(self):
+        from lion_automate_v97 import evaluate_stage_a_candidate_gate
+        rej_plan = {
+            "status": "reject",
+            "reason": "PET_WIDER_THAN_FRAME (pet at least 96% of the 608px crop in 75% of frames)",
+            "framing_score": 0.0,
+            "sharpness": 2110.4,
+        }
+        out = evaluate_stage_a_candidate_gate(dict(rej_plan), min_sharpness_floor=150.0, min_pet_presence=0.80, min_score=0.88)
+        self.assertEqual(out["status"], "reject")
+        self.assertIn("PET_WIDER_THAN_FRAME", out["reason"])
+        self.assertNotIn("INSUFFICIENT_PET_PRESENCE", out["reason"])
+
+        with open(os.path.join(BASE_DIR, "lion_automate_v97.py"), "r", encoding="utf-8") as f:
+            eng_src = f.read()
+        self.assertIn('"allow_empty": True', eng_src)
+
+        with open(os.path.join(BASE_DIR, "harvest_worker.py"), "r", encoding="utf-8") as f:
+            hw_src = f.read()
+        self.assertNotIn('_log("HARVEST STOPPED:', hw_src.replace('_log("HARVEST STOPPED: YouTube returned 3 consecutive anti-bot verification prompts; stopping harvest instead of retrying.")', ''))
+
+        with open(os.path.join(BASE_DIR, "gui", "app.js"), "r", encoding="utf-8") as f:
+            js_src = f.read()
+        self.assertIn('if (forceStopBtn) forceStopBtn.style.display = "none";', js_src)
+
 
 if __name__ == "__main__":
     unittest.main()
