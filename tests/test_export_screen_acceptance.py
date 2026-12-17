@@ -228,7 +228,8 @@ class TestExportScreenAcceptance(unittest.TestCase):
         page.close()
         for id in ["youtube_shorts", "youtube_video", "tiktok", "instagram_reels"]:
             self.assertTrue(a11y[id]["has_aria_expanded"])
-            self.assertEqual(a11y[id]["aria_expanded_val"], "false")
+            # Each platform's own text is shown by default, so every toggle starts expanded
+            self.assertEqual(a11y[id]["aria_expanded_val"], "true")
             self.assertTrue(a11y[id]["has_aria_label"])
         self.assertTrue(a11y["topbar_chip"]["has_haspopup"])
 

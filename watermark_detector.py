@@ -11,6 +11,44 @@ import os
 import cv2
 import numpy as np
 
+# Samples closer together than this are read in one pass from a single seek. Each OpenCV seek
+# decodes from the previous keyframe, and sources with far-apart keyframes made 8 seeks into a
+# 7.5 s clip take minutes; reading the clip straight through takes a second or two.
+SEQUENTIAL_SPAN_S = 30.0
+
+
+def _read_sample_frames(cap, sample_indices, total_frames, fps):
+    """The frames at sample_indices (ascending), read with as few seeks as possible."""
+    indices = sorted(min(max(0, i), total_frames - 1) for i in sample_indices)
+    if not indices:
+        return []
+    frames = []
+    if (indices[-1] - indices[0]) / (fps or 30.0) <= SEQUENTIAL_SPAN_S:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, indices[0])
+        pos = indices[0]
+        wanted = iter(indices)
+        target = next(wanted)
+        while target is not None:
+            if pos < target:
+                if not cap.grab():  # Skip without decoding to a picture.
+                    break
+                pos += 1
+                continue
+            ret, frame = cap.read()
+            pos += 1
+            if not ret or frame is None:
+                break
+            frames.append(frame)
+            target = next((t for t in wanted if t >= pos), None)
+        return frames
+    for f_idx in indices:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, f_idx)
+        ret, frame = cap.read()
+        if ret and frame is not None:
+            frames.append(frame)
+    return frames
+
+
 class WatermarkDetector:
     def __init__(self, corner_w_frac=0.22, corner_h_frac=0.20):
         self.corner_w_frac = corner_w_frac
@@ -59,13 +97,7 @@ class WatermarkDetector:
             for i in range(n_samples)
         ]
 
-        frames = []
-        for f_idx in sample_indices:
-            cap.set(cv2.CAP_PROP_POS_FRAMES, min(f_idx, total_frames - 1))
-            ret, frame = cap.read()
-            if ret and frame is not None:
-                frames.append(frame)
-
+        frames = _read_sample_frames(cap, sample_indices, total_frames, fps)
         cap.release()
 
         if len(frames) < 3:

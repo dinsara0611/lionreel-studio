@@ -204,7 +204,9 @@ def fast_analyze_source_segment(source_path: str, start_s: float, dur_s: float, 
 
         # 2. Pet detection check
         dets = detector.detect(small, conf_threshold=0.22)
-        matching = [d for d in dets if d["class_name"] in (animal_mode, "cat", "dog")]
+        # Only the animal this video is about counts: a dog is not pet presence in a cat video
+        from pet_detector import wanted_pet_classes
+        matching = [d for d in dets if d["class_name"] in wanted_pet_classes(animal_mode)]
         if matching:
             pet_detections += 1
             primary = matching[0]
@@ -599,12 +601,160 @@ def recheck_sharpness_rejects(ledger, detector, animal_mode, target_needed, t0, 
     return verified
 
 
+# Plain search words. The platform's own Creative Commons filter does the licence filtering; adding
+# "creative commons cc-by" to the words was measured to return mostly 720p videos, which are then rejected.
+HARVEST_QUERIES = {
+    "cat": {
+        "funny": ["funny cat", "funny cats compilation", "cat being silly"],
+        "fails": ["cat fails", "cat jump fail", "clumsy cat"],
+        "kitten": ["cute kittens playing", "kitten", "kittens compilation"],
+        "chaotic": ["cat zoomies", "crazy cat", "cat chaos"],
+        "playful": ["cat playing with toy", "playful cat", "cats playing"],
+        "": ["funny cat", "cat compilation", "cute cat", "kitten playing", "cat playing", "cats at home", "my cat"],
+    },
+    "dog": {
+        "": ["funny dog", "dog compilation", "cute puppy", "puppy playing", "dog playing", "dogs at home", "my dog"],
+    },
+}
+
+
+def harvest_queries(animal_mode: str = "cat", cat_video_type: str = "all", rotate: int = None) -> list:
+    """
+    Search words for one harvest. The list is rotated by the hour so back-to-back jobs do not ask
+    the platform the same first question every time.
+    """
+    animal = "dog" if str(animal_mode or "").lower().startswith("dog") else "cat"
+    table = HARVEST_QUERIES[animal]
+    typed = table.get(str(cat_video_type or "").lower(), [])
+    general = table[""]
+    if rotate is None:
+        rotate = int(time.time() // 3600)
+    k = rotate % len(general)
+    out = []
+    for q in typed + general[k:] + general[:k]:
+        if q not in out:
+            out.append(q)
+    return out
+
+
+def known_unusable(record: dict, min_seconds: float) -> str:
+    """Reason a video already looked up before cannot be used, or '' when it is worth another look."""
+    if not record or not record.get("height"):
+        return ""
+    if record.get("status") != source_licenses.VERIFIED or not record.get("creator"):
+        return "NOT_CC_LICENSED"
+    usable, why_not = source_licenses.worth_downloading(record, min_seconds)
+    return "" if usable else why_not
+
+
+# One 7.5 s window needs 12.5 s of source; short single-moment clips are welcome
+MIN_SOURCE_SECONDS = 20.0
+
+# Download H.264 (avc1) whenever YouTube has it, up to 1080p. AV1 and VP9 decode and seek many times
+# slower in every check and render step. Measured on the same kind of 1080p source: the channel-mark
+# check took 358 s on AV1 and 10 s on H.264.
+DOWNLOAD_FORMAT = (
+    "bestvideo[height<=1080][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]"
+    "/best[height<=1080][ext=mp4][vcodec^=avc1]"
+    "/bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]"
+    "/best[height<=1080][ext=mp4]/best"
+)
+
+# Old-reading rechecks are a one-time clean-up: they must not hold up a job for minutes.
+# Measured: 4.5 min spent rechecking to recover one window before a job could start downloading.
+RECHECK_MAX_SECONDS = 60.0
+
+
+# Channels that brand their videos: once one of a channel's videos is rejected for a corner logo or a
+# fixed channel mark, its other videos are skipped before downloading. Measured: a harvest downloaded
+# two videos from one channel, and each took about 4 minutes to be rejected for the same mark.
+MARKED_CHANNELS_FILE = "marked_channels.json"
+
+
+def _marked_channels_path() -> str:
+    return os.path.join(lion_paths.data_root(), MARKED_CHANNELS_FILE)
+
+
+def _load_marked_channels() -> dict:
+    try:
+        with open(_marked_channels_path(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def is_marked_channel(channel: str) -> bool:
+    return bool(channel) and channel.strip().lower() in _load_marked_channels()
+
+
+def remember_marked_channel(channel: str, video_id: str, reason: str) -> None:
+    """Records the channel, with the video and reason that showed its mark."""
+    if not channel:
+        return
+    marked = _load_marked_channels()
+    marked[channel.strip().lower()] = {"channel": channel, "video_id": video_id, "reason": reason[:200],
+                                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    path = _marked_channels_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(marked, f, indent=1)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def seed_marked_channels(ledger) -> None:
+    """Once, before the first harvest that keeps the list: the channels of sources already blocked
+    for a watermark or channel mark. Measured: one channel had 14 sources downloaded and blocked."""
+    if os.path.exists(_marked_channels_path()):
+        return
+    import pathlib
+    import sqlite3
+    try:
+        # Read-only, so seeding can never change the ledger. as_uri() handles Windows paths.
+        with sqlite3.connect(pathlib.Path(ledger.db_path).as_uri() + "?mode=ro", uri=True) as conn:
+            rows = conn.execute("SELECT source_path, reason FROM blocked_sources "
+                                "WHERE reason LIKE '%WATERMARK%' OR reason LIKE '%CHANNEL_MARK%'").fetchall()
+    except sqlite3.Error:
+        return
+    records = source_licenses.load_records()
+    for source_path, reason in rows:
+        video_id = source_licenses.video_id_from(source_path)
+        channel = (records.get(video_id) or {}).get("creator")
+        if channel:
+            remember_marked_channel(channel, video_id, reason or "")
+
+
+def harvest_target(missing: int) -> int:
+    """
+    Windows to verify when a job is `missing` clips. About a third of harvested windows fail at render,
+    so a small margin is added; the render stage replenishes again if more fail. The old rule
+    (3 x missing + 2) made a job 2 clips short download four sources (about 4 minutes each) for 8 windows.
+    """
+    missing = max(1, int(missing))
+    return missing + max(1, (missing + 1) // 2)
+
+# A job uses at most a few clips per source, so a source is sampled, not scanned end to end.
+# Measured: one 11-minute source took the whole 1800 s harvest budget for 63 windows and 4 verified.
+MAX_WINDOWS_PER_SOURCE = 24
+MAX_VERIFIED_PER_SOURCE = 4
+
+
+def source_window_step(total_dur: float, max_windows: int = MAX_WINDOWS_PER_SOURCE) -> float:
+    """Seconds between window starts: 10 s for short sources, wider for long ones so the whole video is sampled."""
+    usable = max(0.0, float(total_dur or 0) - 12.5)
+    return max(10.0, usable / max_windows)
+
+
 def run_real_harvest_sync(
     animal_mode: str = "cat",
     target_needed: int = 4,
     cat_video_type: str = "all",
     dry_run: bool = False,
-    max_search_results: int = 12,
+    max_search_results: int = 30,
     max_downloads: int = None,
     max_seconds: float = 1800.0,
     logger=None
@@ -625,24 +775,7 @@ def run_real_harvest_sync(
         else:
             print(f"[HARVEST-SYNC] {msg}", flush=True)
 
-    # Cat video queries per type
-    CAT_QUERIES = {
-        "funny": ["funny cat creative commons cc-by", "hilarious cats creative commons"],
-        "fails": ["cat fails creative commons cc-by", "funny cat jump fail creative commons"],
-        "kitten": ["cute kittens playing creative commons cc-by", "kitten adventures creative commons"],
-        "chaotic": ["chaotic cat zoomies creative commons", "crazy cats funny moments creative commons"],
-        "playful": ["playful cat toys creative commons cc-by", "cats playing creative commons"]
-    }
-
-    if cat_video_type.lower() in CAT_QUERIES:
-        queries = CAT_QUERIES[cat_video_type.lower()]
-    else:
-        queries = [
-            "funny cat creative commons cc-by",
-            "cat fails creative commons cc-by",
-            "playful cat creative commons cc-by",
-            "cute kittens playing creative commons cc-by"
-        ]
+    queries = harvest_queries(animal_mode, cat_video_type)
 
     if dry_run:
         time.sleep(0.15)
@@ -688,9 +821,11 @@ def run_real_harvest_sync(
     ledger = ClipLedger()
     detector = PetDetector()
     wm_detector = WatermarkDetector()
+    seed_marked_channels(ledger)
 
     # Windows wrongly rejected by the old sharpness reading are the cheapest footage there is
-    windows_rechecked = recheck_sharpness_rejects(ledger, detector, animal_mode, target_needed, t0, max_seconds, _log)
+    windows_rechecked = recheck_sharpness_rejects(ledger, detector, animal_mode, target_needed, t0,
+                                                  min(max_seconds, RECHECK_MAX_SECONDS), _log)
     if windows_rechecked >= target_needed:
         _log(f"Recheck recovered {windows_rechecked} windows, no download needed.")
         return {"success": True, "queries_run": 0, "videos_found": 0, "windows_cut": 0, "windows_verified": windows_rechecked,
@@ -708,8 +843,11 @@ def run_real_harvest_sync(
     sources_downloaded = []
 
     _log(f"STARTING REAL HARVEST | Target Needed: {target_needed} | Mode: {animal_mode} | Queries: {len(queries)}")
+    consecutive_bot_checks = 0
 
     for q in queries:
+        if consecutive_bot_checks >= 3:
+            break
         if time.time() - t0 > max_seconds:
             _log(f"Harvest time budget of {max_seconds:.0f}s reached.")
             break
@@ -749,20 +887,39 @@ def run_real_harvest_sync(
             if os.path.exists(cache_file) or ledger.is_blocked_source(cache_file):
                 continue
 
+            # Already looked up on an earlier harvest and unusable: skip without asking the platform again
+            known_reason = known_unusable(source_licenses.lookup(vid_id), MIN_SOURCE_SECONDS)
+            if known_reason:
+                rejects_by_reason["KNOWN_" + known_reason] = rejects_by_reason.get("KNOWN_" + known_reason, 0) + 1
+                continue
+
             videos_found += 1
             # Legal gate: the video page itself must show a Creative Commons licence
             try:
                 lic_record = source_licenses.fetch_record(vid_id)
+                consecutive_bot_checks = 0
             except Exception as e_lic:
+                err_txt = str(e_lic)
                 rejects_by_reason["LICENSE_LOOKUP_FAILED"] = rejects_by_reason.get("LICENSE_LOOKUP_FAILED", 0) + 1
-                _log(f"Skipped {vid_id}: licence lookup failed ({e_lic})")
+                _log(f"Skipped {vid_id}: licence lookup failed ({err_txt})")
+                if "not a bot" in err_txt.lower() or "sign in to confirm" in err_txt.lower():
+                    consecutive_bot_checks += 1
+                    if consecutive_bot_checks >= 3:
+                        _log("HARVEST STOPPED: YouTube returned 3 consecutive anti-bot verification prompts; stopping harvest instead of retrying.", "WARN")
+                        return {
+                            "success": False,
+                            "blocker": "YOUTUBE_BOT_CHECK: YouTube requested sign-in / anti-bot verification",
+                            "exact_step": "Wait before harvesting again or sign in manually when prompted by YouTube.",
+                            "windows_verified": windows_verified,
+                            "time_taken_s": round(time.time() - t0, 3)
+                        }
                 continue
             source_licenses.save_record(vid_id, lic_record)
             if lic_record["status"] != source_licenses.VERIFIED or not lic_record.get("creator"):
                 rejects_by_reason["NOT_CC_LICENSED"] = rejects_by_reason.get("NOT_CC_LICENSED", 0) + 1
                 _log(f"Skipped {vid_id}: no Creative Commons licence shown ({lic_record.get('license')})")
                 continue
-            usable, why_not = source_licenses.worth_downloading(lic_record)
+            usable, why_not = source_licenses.worth_downloading(lic_record, MIN_SOURCE_SECONDS)
             if not usable:
                 rejects_by_reason[why_not] = rejects_by_reason.get(why_not, 0) + 1
                 _log(f"Skipped {vid_id}: {why_not} ({lic_record.get('width')}x{lic_record.get('height')}, {lic_record.get('duration')}s)")
@@ -770,13 +927,20 @@ def run_real_harvest_sync(
             uploader = lic_record["creator"]
             license_text = lic_record["license"]
             title = lic_record.get("title") or title
+            if is_marked_channel(uploader):
+                rejects_by_reason["MARKED_CHANNEL"] = rejects_by_reason.get("MARKED_CHANNEL", 0) + 1
+                _log(f"Skipped {vid_id}: {uploader} brands its videos with a logo or channel mark")
+                continue
             _log(f"Found candidate: '{title}' by {uploader} (ID: {vid_id}) [{license_text}]")
 
             # Download if under limit
             if len(sources_downloaded) < max_downloads:
                 _log(f"Downloading legal CC source: {vid_id}...")
                 ydl_opts_dl = {
-                    "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
+                    # H.264 first: AV1 and VP9 decode and seek many times slower in every check and
+                    # render step (one AV1 source took 6 minutes in the channel-mark check, an H.264
+                    # one 10 seconds). Other codecs only when a video has no H.264 version.
+                    "format": DOWNLOAD_FORMAT,
                     "outtmpl": os.path.join(CACHE_DIR, f"cache_{vid_id}.%(ext)s"),
                     "merge_output_format": "mp4",
                     "quiet": True,
@@ -815,9 +979,25 @@ def run_real_harvest_sync(
                 if has_wm:
                     rej = f"BLOCKED_WATERMARK: {wm_reason}"
                     ledger.mark_source_blocked(target_video, rej)
+                    remember_marked_channel(uploader, vid_id, rej)
                     rejects_by_reason["BLOCKED_WATERMARK"] = rejects_by_reason.get("BLOCKED_WATERMARK", 0) + 1
                     _log(f"Source {vid_id} rejected by watermark gate: {rej}")
                     continue
+                # Channel names, logos and titles that stay put for the whole video, wherever they sit
+                try:
+                    from persistent_mark import check_source_marks_cached
+                    mark_res = check_source_marks_cached(target_video)
+                except Exception as e_mark:
+                    mark_res = {"passed": None, "reason": f"Check crashed: {e_mark}"}
+                if mark_res.get("passed") is False:
+                    rej = f"BLOCKED_CHANNEL_MARK: {mark_res.get('reason')}"
+                    ledger.mark_source_blocked(target_video, rej)
+                    remember_marked_channel(uploader, vid_id, rej)
+                    rejects_by_reason["BLOCKED_CHANNEL_MARK"] = rejects_by_reason.get("BLOCKED_CHANNEL_MARK", 0) + 1
+                    _log(f"Source {vid_id} rejected by channel mark gate: {rej}")
+                    continue
+                if mark_res.get("passed") is None:
+                    _log(f"Source {vid_id}: channel mark check not run ({mark_res.get('reason')}); the render step checks it again")
                 try:
                     from qa_check import check_cartoon_classifier
                     cartoon_res = check_cartoon_classifier(target_video, n_samples=12)
@@ -841,9 +1021,16 @@ def run_real_harvest_sync(
                     continue
 
                 # Propose candidate window starts (e.g. 10s, 20s, 30s)
-                step = 10.0
+                # One source gives a job a few clips at most, so sample it evenly instead of scanning all of it
+                step = source_window_step(total_dur)
                 curr_start = 5.0
-                while curr_start + 7.5 <= total_dur and windows_verified < target_needed:
+                src_cut = 0
+                src_verified_before = windows_verified
+                while (curr_start + 7.5 <= total_dur and windows_verified < target_needed
+                       and src_cut < MAX_WINDOWS_PER_SOURCE
+                       and windows_verified - src_verified_before < MAX_VERIFIED_PER_SOURCE
+                       and time.time() - t0 <= max_seconds):
+                    src_cut += 1
                     c_win = get_canonical_window(f"cache_{vid_id}", curr_start, target_duration=7.5)
                     windows_cut += 1
                     cid = c_win["clip_id"]
@@ -880,7 +1067,11 @@ def run_real_harvest_sync(
                     pet_ratio = analysis.get("pet_ratio", 0.0)
 
                     if pet_ratio < 0.80:
-                        rej_msg = f"LOW_PET_PRESENCE ({pet_ratio*100:.0f}% < 80%)"
+                        # Say the real reason: a window the analysis turned down for framing has no pet ratio at all
+                        if "pet_ratio" not in analysis and analysis.get("reason"):
+                            rej_msg = str(analysis["reason"])
+                        else:
+                            rej_msg = f"LOW_PET_PRESENCE ({pet_ratio*100:.0f}% < 80%)"
                         rejects_by_reason[rej_msg] = rejects_by_reason.get(rej_msg, 0) + 1
                         ledger.add_clip(
                             clip_id=cid,

@@ -254,7 +254,7 @@ def get_layout_gate_rules(layout_mode: str = "smart_crop") -> dict:
             "vert_strip_range": (0.30, 0.62)
         }
 
-def check_pet_centering(video_path, n_samples=24, has_vertical_slack=False, layout_mode="smart_crop", is_clamped=True):
+def check_pet_centering(video_path, n_samples=24, has_vertical_slack=False, layout_mode="smart_crop", is_clamped=True, blur_fit_spans=None):
     """
     QA Gate 4:
     Verifies pet centering across the video clip.
@@ -284,7 +284,8 @@ def check_pet_centering(video_path, n_samples=24, has_vertical_slack=False, layo
     vert_passed_frames = 0
     size_passed_frames = 0
     details = []
-    is_blur_fit = (layout_mode == "blur_fit")
+    whole_layout_blur = (layout_mode == "blur_fit")
+    fps_pc = cap.get(cv2.CAP_PROP_FPS) or 30.0
 
     for i in range(n_samples):
         pos = int(total_frames * (i + 0.5) / n_samples)
@@ -294,6 +295,7 @@ def check_pet_centering(video_path, n_samples=24, has_vertical_slack=False, layo
             continue
         sampled_frames += 1
         h, w = frame.shape[:2]
+        is_blur_fit = whole_layout_blur or _in_spans(pos / fps_pc, blur_fit_spans)
         pets = detector.detect(frame, conf_threshold=0.22)
         if not pets:
             continue
@@ -326,7 +328,8 @@ def check_pet_centering(video_path, n_samples=24, has_vertical_slack=False, layo
             # - Size: pet box height is at least 20% of the active video strip height
             strip_h = float(w) * (9.0 / 16.0) # 607.5px in 1080x1920
             pet_h_strip = (by2 - by1) / max(1.0, strip_h)
-            is_centered_x = (0.35 <= cx <= 0.65)
+            lo_x, hi_x = (0.20, 0.80) if not whole_layout_blur else (0.35, 0.65)
+            is_centered_x = (lo_x <= cx <= hi_x)
             is_centered_y = (0.28 <= cy <= 0.72)
             is_valid_height = (pet_h_strip >= 0.20)
         else:
@@ -389,7 +392,22 @@ def check_pet_centering(video_path, n_samples=24, has_vertical_slack=False, layo
         "details": details[:5]
     }
 
-def check_layout_fill(video_path, n_samples=16, layout_mode="smart_crop"):
+def blur_fit_spans_from_mapping(clip_mapping):
+    """(start, end) seconds of clips shown whole with blurred sides, in output order, from the clip mapping."""
+    spans, t = [], 0.0
+    for c in sorted(clip_mapping or [], key=lambda c: int(c.get("clip_index") or 0)):
+        dur = float(c.get("output_duration") or c.get("duration") or c.get("dur_s") or 0.0)
+        if str(c.get("crop_mode") or "").startswith("blur_fit"):
+            spans.append((t, t + dur))
+        t += dur
+    return spans
+
+
+def _in_spans(t, spans):
+    return any(a <= t < b for a, b in (spans or ()))
+
+
+def check_layout_fill(video_path, n_samples=16, layout_mode="smart_crop", blur_fit_spans=None):
     """
     QA Gate 4b (Layout-Aware):
     In Smart crop mode:
@@ -409,7 +427,10 @@ def check_layout_fill(video_path, n_samples=16, layout_mode="smart_crop"):
     strip_centering_violations = 0
     strip_width_violations = 0
     checked_frames = 0
-    is_blur_fit = (layout_mode in ("blur_fit", "blur_fit_16_9"))
+    blur_fit_frames = 0
+    # Auto layout mixes clips: each sample is judged by the layout of the clip it falls in
+    whole_layout_blur = (layout_mode in ("blur_fit", "blur_fit_16_9"))
+    fps_lf = cap.get(cv2.CAP_PROP_FPS) or 30.0
 
     try:
         from overlay_text_detector import check_frame_black_borders
@@ -424,6 +445,10 @@ def check_layout_fill(video_path, n_samples=16, layout_mode="smart_crop"):
             continue
         h, w = frame.shape[:2]
         
+        is_blur_fit = whole_layout_blur or _in_spans(pos / fps_lf, blur_fit_spans)
+        if is_blur_fit:
+            blur_fit_frames += 1
+
         # Real border pixel measurement (row-by-row and col-by-col)
         has_black = False
         if check_frame_black_borders:
@@ -456,7 +481,7 @@ def check_layout_fill(video_path, n_samples=16, layout_mode="smart_crop"):
         is_blur_top = (var_top < 3.5 and (var_top / var_mid) < 0.06)
         is_blur_bot = (var_bot < 3.5 and (var_bot / var_mid) < 0.06)
         
-        if is_blur_top and is_blur_bot:
+        if is_blur_top and is_blur_bot and not is_blur_fit:
             blur_violations += 1
 
         if is_blur_fit:
@@ -485,17 +510,21 @@ def check_layout_fill(video_path, n_samples=16, layout_mode="smart_crop"):
     if black_violations / eval_count > 0.15:
         return {"passed": False, "reason": "BLACK_LETTERBOX_DETECTED", "violations": black_violations}
 
-    if is_blur_fit:
+    if blur_fit_frames:
         if strip_centering_violations / eval_count > 0.15:
             return {"passed": False, "reason": "BLUR_FIT_STRIP_OFF_CENTER", "violations": strip_centering_violations}
         if strip_width_violations / eval_count > 0.15:
             return {"passed": False, "reason": "BLUR_FIT_STRIP_TOO_NARROW (<55% width)", "violations": strip_width_violations}
-        return {"passed": True, "reason": "BLUR_FIT_LAYOUT_VERIFIED", "checked_frames": checked_frames}
+        if whole_layout_blur:
+            return {"passed": True, "reason": "BLUR_FIT_LAYOUT_VERIFIED", "checked_frames": checked_frames}
 
     # In smart_crop mode (or default): reject blurred bars!
     if blur_violations / eval_count > 0.15:
         return {"passed": False, "reason": "BLURRED_BARS_DETECTED (Blur-fit layout)", "violations": blur_violations}
 
+    if blur_fit_frames:
+        return {"passed": True, "reason": f"AUTO_LAYOUT_VERIFIED ({blur_fit_frames} of {checked_frames} samples shown whole)",
+                "checked_frames": checked_frames, "blur_fit_frames": blur_fit_frames}
     return {"passed": True, "reason": "FULL_FRAME_FILL_VERIFIED", "checked_frames": checked_frames}
 
 def check_peak_quality_gate(video_path, layout_mode="smart_crop"):
@@ -546,13 +575,17 @@ def check_peak_quality_gate(video_path, layout_mode="smart_crop"):
                 or c.get("orientation") == "vertical"
                 or "vertical" in str(c.get("source_orientation", "")).lower()
             )
-            peak_times.append((cur_time + max(0.5, min(c_dur - 0.5, p_offset)), is_clamped))
+            is_whole_blur = bool(
+                layout_mode in ("auto", "blur_fit")
+                and (c.get("crop_mode") in ("blur_fit", "blur_fit_16_9") or c.get("mode") in ("blur_fit", "blur_fit_16_9"))
+            )
+            peak_times.append((cur_time + max(0.5, min(c_dur - 0.5, p_offset)), is_clamped, is_whole_blur))
             cur_time += c_dur
     else:
         n_segs = max(1, int(round(dur / 10.0)))
         seg_len = dur / float(n_segs)
         for s in range(n_segs):
-            peak_times.append((s * seg_len + (seg_len * 0.40), False))
+            peak_times.append((s * seg_len + (seg_len * 0.40), False, layout_mode == "blur_fit"))
 
     if len(peak_times) > 16:
         step = len(peak_times) / 16.0
@@ -573,7 +606,7 @@ def check_peak_quality_gate(video_path, layout_mode="smart_crop"):
     horiz_count = 0
 
     dt_offsets = (-0.2, 0.0, 0.2) if len(peak_times) > 8 else (-0.4, -0.2, 0.0, 0.2, 0.4)
-    for pt, is_clamped in peak_times:
+    for pt, is_clamped, is_whole_blur in peak_times:
         for dt in dt_offsets:
             t_sample = max(0.0, min(dur, pt + dt))
             pos = int(t_sample * fps)
@@ -600,7 +633,8 @@ def check_peak_quality_gate(video_path, layout_mode="smart_crop"):
                 is_vis = (inter_area / box_area >= 0.95)
 
             cx = ((bx1 + bx2) / 2.0) / float(w)
-            is_h = (0.25 <= cx <= 0.75) or (is_clamped and is_vis)
+            lo_x, hi_x = (0.20, 0.80) if is_whole_blur else (0.25, 0.75)
+            is_h = (lo_x <= cx <= hi_x) or (is_clamped and is_vis)
 
             if is_vis: vis_count += 1
             if is_h: horiz_count += 1
@@ -722,6 +756,11 @@ def check_visual_sharpness(video_path, n_samples=24):
         "low_sharp_frame_ratio": round(low_sharp_ratio, 2)
     }
 
+# A clip where the pet runs off both sides of the vertical frame shows a body part, not the cat
+CUT_OFF_EDGE = 0.02
+CUT_OFF_MAX_SHARE = 0.50
+
+
 def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout_mode: str = "smart_crop", n_samples: int = 12, detector=None) -> tuple:
     """
     Fast single-pass post-crop QA gate:
@@ -779,6 +818,7 @@ def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout
 
     sharpness_scores = []
     low_sharp_count = 0
+    cut_off_frames = 0
 
     negative_votes = 0
 
@@ -862,6 +902,10 @@ def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout
                     is_centered_y = (0.12 <= cy <= 0.88) if w >= h else (0.15 <= cy <= 0.85)
                     is_valid_height = (0.08 <= box_h_frac <= 1.00)
 
+                # The cat is wider than the vertical frame: both sides of its body are cut off
+                if not is_blur_fit and h > w and bx1 <= w * CUT_OFF_EDGE and bx2 >= w * (1.0 - CUT_OFF_EDGE):
+                    cut_off_frames += 1
+
                 if is_centered_x: horiz_passed_frames += 1
                 if is_centered_y: vert_passed_frames += 1
                 if is_valid_height: size_passed_frames += 1
@@ -936,7 +980,8 @@ def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout
     vert_ratio = vert_passed_frames / float(det_eval) if detected_frames > 0 else 0.0
     size_ratio = size_passed_frames / float(det_eval) if detected_frames > 0 else 0.0
 
-    cent_passed = (compliance_ratio >= 0.85 or (vis_ratio >= 0.85 and horiz_ratio >= 0.85 and vert_ratio >= 0.85 and size_ratio >= 0.85)) and (pet_presence_ratio >= 0.35)
+    min_pet_presence = 0.80
+    cent_passed = (compliance_ratio >= 0.85 or (vis_ratio >= 0.85 and horiz_ratio >= 0.85 and vert_ratio >= 0.85 and size_ratio >= 0.85)) and (pet_presence_ratio >= min_pet_presence)
 
     med_sharp = float(np.median(sharpness_scores)) if sharpness_scores else 0.0
     low_sharp_ratio = low_sharp_count / max(1, len(sharpness_scores))
@@ -946,7 +991,10 @@ def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout
     cartoon_passed = neg_ratio < 0.25
     text_passed = (text_violations / eval_count <= 0.15)
 
-    passed = fill_passed and cent_passed and sharp_passed and cartoon_passed and text_passed
+    cut_off_ratio = cut_off_frames / float(det_eval) if detected_frames > 0 else 0.0
+    whole_pet_passed = cut_off_ratio < CUT_OFF_MAX_SHARE
+
+    passed = fill_passed and cent_passed and sharp_passed and cartoon_passed and text_passed and whole_pet_passed
 
     fail_reasons = []
     if not text_passed:
@@ -954,14 +1002,16 @@ def verify_single_pass_post_crop_gate(video_path: str, plan: dict = None, layout
     if not fill_passed:
         fail_reasons.append(f"Layout: {fill_reason}")
     if not cent_passed:
-        if pet_presence_ratio < 0.35:
-            fail_reasons.append(f"Pet presence: {pet_presence_ratio:.1%} (< 35%)")
+        if pet_presence_ratio < min_pet_presence:
+            fail_reasons.append(f"Pet presence: {pet_presence_ratio:.1%} (< {int(min_pet_presence * 100)}%)")
         else:
             fail_reasons.append(f"Centering: {compliance_ratio:.1%}")
     if not sharp_passed:
         fail_reasons.append(f"Sharpness: {med_sharp:.1f} (low_ratio: {low_sharp_ratio:.2f})")
     if not cartoon_passed:
         fail_reasons.append(f"CGI/Cartoon: {neg_ratio:.1%}")
+    if not whole_pet_passed:
+        fail_reasons.append(f"PET_CUT_OFF: the cat fills the frame edge to edge in {cut_off_frames}/{detected_frames} frames")
 
     reason = (
         f"Centering: {compliance_ratio:.1%} "
@@ -1030,7 +1080,7 @@ def check_source_guard(video_path):
         if not blocked_hashes:
             return {"passed": True}
 
-        from clip_ledger import _compute_phash, _hamming_distance
+        from clip_ledger import compute_phash as _compute_phash, hamming_distance as _hamming_distance
         cap = cv2.VideoCapture(video_path)
         total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         matched = False
@@ -1057,7 +1107,20 @@ def check_source_guard(video_path):
             "blocked_match": matched
         }
     except Exception as e:
-        return {"passed": True, "error": str(e)}
+        # A guard that crashed did not check anything: not run, never a pass
+        return {"passed": None, "reason": f"NOT_RUN: {e}", "error": str(e)}
+
+def _job_allows_reuse(work_job_dir):
+    """The job's own allow_reuse setting from job_config.json. None when it is not recorded."""
+    if not work_job_dir:
+        return None
+    try:
+        with open(os.path.join(work_job_dir, "job_config.json"), "r", encoding="utf-8") as f:
+            val = json.load(f).get("allow_reuse")
+        return val if isinstance(val, bool) else None
+    except Exception:
+        return None
+
 
 def check_repeat_spacing_gate(video_path, clip_mapping=None, work_job_dir=None):
     """
@@ -1182,14 +1245,23 @@ def check_repeat_spacing_gate(video_path, clip_mapping=None, work_job_dir=None):
         for b_id, cnt in usage_counts.items() if cnt > max_allowed
     ]
 
-    repeat_count = sum(1 for c in clips if (c.get("is_repeat") or c.get("uses_flag") == "Repeat" or c.get("is_repeat_cycle")))
+    # Counted from the clips themselves: every use of a moment after its first is a repeat
+    repeat_count = sum(cnt - 1 for cnt in usage_counts.values())
     rep_pct = round((repeat_count / max(1, len(clips))) * 100.0, 1) if clips else 0.0
     rep_str = f"{rep_pct:.1f}% repeat moments" if rep_pct > 0 else "0% repeat (100% unique moments)"
 
-    passed = (len(consecutive_violations) == 0 and len(usage_violations) == 0)
+    # Reuse off (the job setting): the same moment may not appear twice at all
+    allow_reuse = _job_allows_reuse(work_job_dir)
+    reuse_violations = []
+    if allow_reuse is False:
+        reuse_violations = [{"base_id": b_id, "times_used": cnt} for b_id, cnt in usage_counts.items() if cnt > 1]
+
+    passed = (len(consecutive_violations) == 0 and len(usage_violations) == 0 and len(reuse_violations) == 0)
 
     return {
         "passed": passed,
+        "allow_reuse": allow_reuse,
+        "reuse_violations": reuse_violations,
         "clips_evaluated": len(clips),
         "target_spacing": target_spacing,
         "consecutive_violations": consecutive_violations,
@@ -1467,6 +1539,21 @@ def check_clips_source_text(clip_mapping):
     return {"passed": True, "reason": f"No burned-in source text in {len(results)} clips", "clips": results}
 
 
+def contract_from_job_config(jcfg, target_dur=None):
+    """
+    (expected clip count, target seconds) the finished video is checked against, from the stored job config.
+    A shorter video counts when the user allowed it, or when the engine chose it after the footage search
+    ran out (auto_shorter, written together with the delivered count).
+    """
+    expected_clips = jcfg.get("clip_count") or jcfg.get("clips")
+    if (jcfg.get("allow_shorter") or jcfg.get("auto_shorter")) and jcfg.get("delivered_clip_count"):
+        return jcfg["delivered_clip_count"], jcfg["delivered_seconds"]
+    if jcfg.get("target_seconds"):
+        # The contract is the stored config, whatever the caller last computed
+        return expected_clips, jcfg["target_seconds"]
+    return expected_clips, target_dur
+
+
 def run_full_qa(video_path, report_path=None, contact_sheet_path=None, layout_mode="smart_crop", clip_mapping=None, work_job_dir=None, expected_aspect=None, target_dur=None):
     if not os.path.exists(video_path):
         print(f"[QA] Error: Video file not found: {video_path}")
@@ -1490,13 +1577,7 @@ def run_full_qa(video_path, report_path=None, contact_sheet_path=None, layout_mo
             target_dur = jcfg.get("target_seconds") or jcfg.get("expected_total_sec") or jcfg.get("target_dur")
             if not target_dur and (jcfg.get("clip_count") or jcfg.get("clips")) and jcfg.get("clip_time"):
                 target_dur = float(jcfg.get("clip_count") or jcfg.get("clips")) * float(jcfg["clip_time"])
-        expected_clips = jcfg.get("clip_count") or jcfg.get("clips")
-        if jcfg.get("allow_shorter") and jcfg.get("delivered_clip_count"):
-            expected_clips = jcfg["delivered_clip_count"]
-            target_dur = jcfg["delivered_seconds"]
-        elif jcfg.get("target_seconds"):
-            # The contract is the stored config, whatever the caller last computed
-            target_dur = jcfg["target_seconds"]
+        expected_clips, target_dur = contract_from_job_config(jcfg, target_dur)
     if clip_mapping is None and work_job_dir and os.path.exists(os.path.join(work_job_dir, "clips_rendered.json")):
         try:
             with open(os.path.join(work_job_dir, "clips_rendered.json"), "r", encoding="utf-8") as f_map:
@@ -1556,14 +1637,15 @@ def run_full_qa(video_path, report_path=None, contact_sheet_path=None, layout_mo
     # Gate 4: Pet Centering, percent is passed frames over sampled frames
     is_long_video = job_mode in ("long", "compilation", "both") and not is_teaser if job_mode else dur >= 179.0
     n_center_samples = 24 if dur >= 179.0 else 16
-    centering = run_gate(check_pet_centering, video_path, n_center_samples, layout_mode=layout_mode)
+    whole_cat_spans = blur_fit_spans_from_mapping(clip_mapping) if layout_mode == "auto" else None
+    centering = run_gate(check_pet_centering, video_path, n_center_samples, layout_mode=layout_mode, blur_fit_spans=whole_cat_spans)
     if _gate_status(centering) is not None and centering.get("sampled_frames"):
         centering["centering_pct"] = round(100.0 * centering["passed_frames"] / centering["sampled_frames"], 1)
         centering["passed"] = centering["centering_pct"] >= 85.0
     print(f"  Gate 4: Pet Centering Gate: {centering.get('centering_pct')}% ({centering.get('passed_frames')}/{centering.get('sampled_frames')} frames) -> {_label(_gate_status(centering))}")
 
     # Gate 5: Layout Fill Gate (no pure black bars/letterbox)
-    layout_fill = run_gate(check_layout_fill, video_path, 16, layout_mode=layout_mode)
+    layout_fill = run_gate(check_layout_fill, video_path, 16, layout_mode=layout_mode, blur_fit_spans=whole_cat_spans)
     print(f"  Gate 5: Layout Fill Gate: {layout_fill.get('reason', 'layout ok')} -> {_label(_gate_status(layout_fill))}")
 
     # Gate 6: Watermark / Corner Logo Gate

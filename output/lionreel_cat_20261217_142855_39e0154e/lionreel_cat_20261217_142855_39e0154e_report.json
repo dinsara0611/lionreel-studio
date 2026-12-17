@@ -1,0 +1,586 @@
+{
+  "_version": "1.0",
+  "_generator": "LionReel Automated Quality & Performance Reporter V97",
+  "_generated_at_utc": "2026-12-17T09:04:15.065403+00:00",
+  "_sources": {
+    "summary.job_id": {
+      "file": "job_config.json",
+      "path": "job_id"
+    },
+    "summary.duration": {
+      "file": "video.mp4",
+      "path": "ffprobe.duration"
+    },
+    "summary.resolution": {
+      "file": "video.mp4",
+      "path": "ffprobe.resolution"
+    },
+    "summary.delivered_clips": {
+      "file": "mapping.json",
+      "path": "len(clips)"
+    }
+  },
+  "job_id": "lionreel_cat_20261217_142855_39e0154e",
+  "build_id": "11be4f0bd383",
+  "status": "FAILED",
+  "is_success": false,
+  "unified_verdict": {
+    "badge": "FAILED",
+    "color": "red",
+    "status_label": "FAILED / REJECTED",
+    "badge_class": "badge-failed",
+    "critical_errors": [
+      "Gate 4 Pet Centering failed: 81.2% (13/16 frames) below 85% requirement",
+      "4 Pet Centering failed",
+      "7 Peak Quality failed"
+    ],
+    "not_run_gates": [],
+    "warnings": [
+      "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+    ],
+    "attention_items": [
+      "Gate 4 Pet Centering failed: 81.2% (13/16 frames) below 85% requirement",
+      "4 Pet Centering failed",
+      "7 Peak Quality failed",
+      "Gate 4 Centering: 81.2% (13/16 frames) below 85% requirement",
+      "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+    ],
+    "diversity_stats": {
+      "total_clips": 4,
+      "unique_sources": 4,
+      "unique_windows": 4,
+      "unique_footage_sec": 30.0,
+      "repeat_share_pct": 0.0,
+      "max_uses_per_window": 1,
+      "over_cap_clips": [],
+      "overlapping_windows": []
+    }
+  },
+  "clip_reconciliation": {
+    "delivered_clips": 4,
+    "planned_clips": 4,
+    "target_clips": 4,
+    "has_mismatch": false,
+    "diff_from_target": 0,
+    "diff_from_planned": 0,
+    "display_status": "Matched: 4 clips"
+  },
+  "diversity_stats": {
+    "total_clips": 4,
+    "unique_sources": 4,
+    "unique_windows": 4,
+    "unique_footage_sec": 30.0,
+    "repeat_share_pct": 0.0,
+    "max_uses_per_window": 1,
+    "over_cap_clips": [],
+    "overlapping_windows": []
+  },
+  "summary": {
+    "job_id": "lionreel_cat_20261217_142855_39e0154e",
+    "title": "Cat Compilation",
+    "build_id": "11be4f0bd383",
+    "local_timestamp": "2026-12-17 14:34:15 (Sri Lanka Standard Time)",
+    "unified_verdict": {
+      "badge": "FAILED",
+      "color": "red",
+      "status_label": "FAILED / REJECTED",
+      "badge_class": "badge-failed",
+      "critical_errors": [
+        "Gate 4 Pet Centering failed: 81.2% (13/16 frames) below 85% requirement",
+        "4 Pet Centering failed",
+        "7 Peak Quality failed"
+      ],
+      "not_run_gates": [],
+      "warnings": [
+        "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+      ],
+      "attention_items": [
+        "Gate 4 Pet Centering failed: 81.2% (13/16 frames) below 85% requirement",
+        "4 Pet Centering failed",
+        "7 Peak Quality failed",
+        "Gate 4 Centering: 81.2% (13/16 frames) below 85% requirement",
+        "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+      ],
+      "diversity_stats": {
+        "total_clips": 4,
+        "unique_sources": 4,
+        "unique_windows": 4,
+        "unique_footage_sec": 30.0,
+        "repeat_share_pct": 0.0,
+        "max_uses_per_window": 1,
+        "over_cap_clips": [],
+        "overlapping_windows": []
+      }
+    },
+    "result_badge": "FAILED",
+    "badge": "FAILED",
+    "status_label": "FAILED / REJECTED",
+    "fail_reason": "QA verdict FAILED: Gate 4 Pet Centering failed: 81.2% (13/16 frames) below 85% requirement; 4 Pet Centering failed; 7 Peak Quality failed",
+    "video_type": "compilation",
+    "aspect_ratio": "9:16",
+    "requested_duration_sec": 30.0,
+    "delivered_duration_sec": 0.0,
+    "duration_variance_sec": -30.0,
+    "requested_clips": 4,
+    "delivered_clips": 4,
+    "planned_clips": 4,
+    "repeat_share_pct": 0.0,
+    "freshness_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+    "wall_clock_elapsed_sec": 170.0,
+    "qa_verdict": "FAILED",
+    "deliverables_count": 2
+  },
+  "deliverables": [
+    {
+      "filename": "lionreel_cat_20261217_142855_39e0154e_timings.json",
+      "relative_path": "output/lionreel_cat_20261217_142855_39e0154e/lionreel_cat_20261217_142855_39e0154e_timings.json",
+      "size_bytes": 6871,
+      "size_mb": 0.01,
+      "extension": ".json",
+      "sha256": "846ba32e26d1e5ef5790a86053db7b2aa6747f5361efd0973a7b8d99d34db480"
+    },
+    {
+      "filename": "planner_decision.json",
+      "relative_path": "output/lionreel_cat_20261217_142855_39e0154e/planner_decision.json",
+      "size_bytes": 1178,
+      "size_mb": 0.0,
+      "extension": ".json",
+      "sha256": "673fe99c62aa39a61024761c2fd4d7087283c328e43f14c0dff204c1a4638c26"
+    }
+  ],
+  "time_allocation": {
+    "total_exclusive_seconds": 170.0,
+    "total_exclusive_minutes": 2.83,
+    "stages": [
+      {
+        "key": "startup",
+        "label": "System Startup & Initialization",
+        "seconds": 1.47,
+        "minutes": 0.02,
+        "measurement": "Runtime initialized (1.47s)",
+        "share_pct": 0.9
+      },
+      {
+        "key": "reserve",
+        "label": "Ledger Reservation & Selection",
+        "seconds": 1.77,
+        "minutes": 0.03,
+        "measurement": "4 clips reserved",
+        "share_pct": 1.0
+      },
+      {
+        "key": "prepare",
+        "label": "Source Download & Staging",
+        "seconds": 18.8,
+        "minutes": 0.31,
+        "measurement": "4 clips staged",
+        "share_pct": 11.1
+      },
+      {
+        "key": "reframe",
+        "label": "Pet Tracking & Framing Analysis",
+        "seconds": 129.87,
+        "minutes": 2.16,
+        "measurement": "0.5 fps analysis",
+        "share_pct": 76.4
+      },
+      {
+        "key": "render",
+        "label": "Reframe Rendering (9:16)",
+        "seconds": 0.57,
+        "minutes": 0.01,
+        "measurement": "1587.3 fps rendering",
+        "share_pct": 0.3
+      },
+      {
+        "key": "audio",
+        "label": "EBU R128 Audio Mastering",
+        "seconds": 16.3,
+        "minutes": 0.27,
+        "measurement": "R128 mastered (0.1x real-time)",
+        "share_pct": 9.6
+      },
+      {
+        "key": "concat",
+        "label": "Final Video Concat Assembly",
+        "seconds": 1.23,
+        "minutes": 0.02,
+        "measurement": "3.3 clips/s assembly",
+        "share_pct": 0.7
+      }
+    ],
+    "slowest_steps": [
+      {
+        "key": "reframe",
+        "label": "Pet Tracking & Framing Analysis",
+        "seconds": 129.87,
+        "share_pct": 76.4,
+        "measured_sentence": "Pet Tracking & Framing Analysis took 2m 9s (76.4% of execution time)."
+      },
+      {
+        "key": "prepare",
+        "label": "Source Download & Staging",
+        "seconds": 18.8,
+        "share_pct": 11.1,
+        "measured_sentence": "Source Download & Staging took 18.8s (11.1% of execution time)."
+      },
+      {
+        "key": "audio",
+        "label": "EBU R128 Audio Mastering",
+        "seconds": 16.3,
+        "share_pct": 9.6,
+        "measured_sentence": "EBU R128 Audio Mastering took 16.3s (9.6% of execution time)."
+      }
+    ],
+    "throughput": {
+      "clips_per_minute": 1.41,
+      "windows_analyzed_per_minute": 2.82,
+      "windows_total_analyzed": 8
+    },
+    "recent_comparison": []
+  },
+  "plan_and_decisions": {
+    "ladder_steps_applied": [
+      "ladder_step_1_bank"
+    ],
+    "planner_logs": [
+      "[PLANNER] Contract target: 30.0s (4 clips @ ~7.5s). Patience budget: 300s.",
+      "[PLANNER] Bank contains 18 verified unique candidates for cat.",
+      "[PLANNER] Enforcing source cooldown: 16 fresh candidates available outside cooldown sources.",
+      "[PLANNER] Step 1 SUCCESS: 4 fresh unique clips cover 30.0s."
+    ],
+    "target_clip_duration_sec": 7.5,
+    "pool_status": "New footage: 100% / Reused from earlier videos: 0%"
+  },
+  "clips": [
+    {
+      "index": 1,
+      "clip_id": "c_cache_t_8IUoVmO08_548_623",
+      "timecode": "00:00",
+      "source_id": "t_8iuovmo08",
+      "start_s": 54.83,
+      "end_s": 62.33,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "t_8iuovmo08",
+      "uploader": "Zwartbles Ireland Suzanna Crampton",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "54.8s\u201362.3s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 2,
+      "clip_id": "c_cache_KEaH0BOtDOk_320_395",
+      "timecode": "00:07",
+      "source_id": "keah0botdok",
+      "start_s": 32.0,
+      "end_s": 39.5,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "keah0botdok",
+      "uploader": "Lingrand Pet Shop",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "32.0s\u201339.5s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 3,
+      "clip_id": "c_cache_ym_TqY0JJjs_3652_3727",
+      "timecode": "00:15",
+      "source_id": "ym_tqy0jjjs",
+      "start_s": 365.18,
+      "end_s": 372.68,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "ym_tqy0jjjs",
+      "uploader": "CutePaw",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "365.2s\u2013372.7s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 4,
+      "clip_id": "c_cache_3RYTATc8YaA_6981_7056",
+      "timecode": "00:22",
+      "source_id": "3rytatc8yaa",
+      "start_s": 698.14,
+      "end_s": 705.64,
+      "duration_s": 7.57,
+      "use_count": null,
+      "source_title": "3rytatc8yaa",
+      "uploader": "Paws Family's",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "698.1s\u2013705.6s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    }
+  ],
+  "clips_table": [
+    {
+      "index": 1,
+      "clip_id": "c_cache_t_8IUoVmO08_548_623",
+      "timecode": "00:00",
+      "source_id": "t_8iuovmo08",
+      "start_s": 54.83,
+      "end_s": 62.33,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "t_8iuovmo08",
+      "uploader": "Zwartbles Ireland Suzanna Crampton",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "54.8s\u201362.3s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 2,
+      "clip_id": "c_cache_KEaH0BOtDOk_320_395",
+      "timecode": "00:07",
+      "source_id": "keah0botdok",
+      "start_s": 32.0,
+      "end_s": 39.5,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "keah0botdok",
+      "uploader": "Lingrand Pet Shop",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "32.0s\u201339.5s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 3,
+      "clip_id": "c_cache_ym_TqY0JJjs_3652_3727",
+      "timecode": "00:15",
+      "source_id": "ym_tqy0jjjs",
+      "start_s": 365.18,
+      "end_s": 372.68,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "ym_tqy0jjjs",
+      "uploader": "CutePaw",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "365.2s\u2013372.7s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 4,
+      "clip_id": "c_cache_3RYTATc8YaA_6981_7056",
+      "timecode": "00:22",
+      "source_id": "3rytatc8yaa",
+      "start_s": 698.14,
+      "end_s": 705.64,
+      "duration_s": 7.57,
+      "use_count": null,
+      "source_title": "3rytatc8yaa",
+      "uploader": "Paws Family's",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "698.1s\u2013705.6s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    }
+  ],
+  "quality_checks": {
+    "gates": [
+      {
+        "gate": "1b. Exact Duration Contract",
+        "threshold": "+/- 1.0s diff from 30s",
+        "measured": "0.0s (-30.0s diff)",
+        "margin": "-29.00s",
+        "verdict": "\u274c FAIL",
+        "passed": false,
+        "status": "FAIL",
+        "repair": "Trim/extend timeline to contract duration"
+      },
+      {
+        "gate": "4. Pet Centering",
+        "threshold": "Compliance >= 85% of sampled frames",
+        "measured": "81.2% (13/16 frames)",
+        "margin": "-3.8%",
+        "verdict": "\u274c FAIL",
+        "passed": false,
+        "status": "FAIL",
+        "repair": "Recenter with clamp-aware tracking"
+      },
+      {
+        "gate": "7. Peak Quality Visibility",
+        "threshold": "100% visible at peak moments",
+        "measured": "100% visible at peak",
+        "margin": "+0.0%",
+        "verdict": "\u274c FAIL",
+        "passed": false,
+        "status": "FAIL",
+        "repair": "Adjust peak alignment"
+      },
+      {
+        "gate": "1. Stream Specs",
+        "threshold": "16:9 H264 High (>=2.5 Mbps)",
+        "measured": "1080x1920 h264 High",
+        "margin": "+0 kbps",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "2. Stream Defects",
+        "threshold": "0 black, 0 frozen frames",
+        "measured": "0 black / 0 frozen",
+        "margin": "0 hits",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "3. Broadcast Audio Loudness",
+        "threshold": "-14.0 LUFS (+/- 0.5), Peak <= -1.0 dBTP",
+        "measured": "-14.40 LUFS, -2.00 dBTP",
+        "margin": "+0.10 LU, +1.00 dBTP",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "5. Layout Fill",
+        "threshold": "Full canvas cover (no letterbox)",
+        "measured": "AUTO_LAYOUT_VERIFIED (8 of 16 samples shown whole)",
+        "margin": "0 px bars",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "6. Watermark Cleanliness",
+        "threshold": "Clean corners (confidence <= 0.20)",
+        "measured": "Clean corners (no watermark detected)",
+        "margin": "+0.80",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "6b. Clean Clips (Overlays)",
+        "threshold": "Clean footage (no burned-in text/overlays)",
+        "measured": "No burned-in source text in 4 clips",
+        "margin": "<20% fail rate",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "8. Real Footage Verification",
+        "threshold": "Real cat footage (negative prob <= 0.30)",
+        "measured": "Negative votes: 0",
+        "margin": "+0.70",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "9. Visual Sharpness",
+        "threshold": "LapVar >= 150.0 (every clip)",
+        "measured": "Min 1513.5, Median 2209.4",
+        "margin": "+1363.5",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "10. Safe-Zone Captions & Spacing",
+        "threshold": "0 safe-zone violations, max uses <= 8",
+        "measured": "Max window uses: 1x",
+        "margin": "+7 uses",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      }
+    ],
+    "has_contact_sheet": false,
+    "contact_sheet_data_uri": ""
+  },
+  "sources_and_credits": {
+    "unique_sources_count": 0,
+    "sources": []
+  },
+  "metadata_and_upload": {
+    "youtube": {
+      "title": "Cat Moments Compilation",
+      "title_char_count": 0,
+      "title_limit_status": "Valid (<= 100 chars)",
+      "description": "Hilarious cat moments compiled by LionReel Studio.",
+      "tags": [],
+      "hashtags": [
+        "#cats",
+        "#funnycats"
+      ]
+    },
+    "tiktok": {
+      "title": "Cat Compilation",
+      "caption": " #cats #funny",
+      "caption_limit_status": "Valid (<= 2200 chars)"
+    },
+    "instagram_reels": {
+      "caption": " #reels #cats",
+      "caption_limit_status": "Valid (<= 2200 chars)"
+    }
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.10",
+    "python_executable": "C:/LionReel/venv/Scripts/python.exe",
+    "ffmpeg_version": "ffmpeg version 7.1-essentials_build-www.gyan.dev",
+    "encoder_hardware": "libx264",
+    "cpu_model": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "cpu_cores_logical": 12,
+    "ram_total_gb": 16.0,
+    "ram_available_gb": 8.0,
+    "free_disk_gb": 77.6,
+    "total_disk_gb": 400.0,
+    "build_id": "11be4f0bd383"
+  },
+  "issues_and_notes": [],
+  "diagnostic": {
+    "failing_stage": "Final MP4 assembly & QA validation",
+    "reason_code": "QA verdict FAILED: Gate 4 Pet Centering failed: 81.2% (13/16 frames) below 85% requirement; 4 Pet Centering failed; 7 Peak Quality failed",
+    "last_30_log_lines": [],
+    "last_log_lines": [],
+    "checkpoint_state": "Checkpoint preserved at failure point",
+    "resumption_strategy": "Auto-resume from the last verified checkpoint via Retry Generation."
+  },
+  "failure_diagnostic": {
+    "failing_stage": "Final MP4 assembly & QA validation",
+    "reason_code": "QA verdict FAILED: Gate 4 Pet Centering failed: 81.2% (13/16 frames) below 85% requirement; 4 Pet Centering failed; 7 Peak Quality failed",
+    "last_30_log_lines": [],
+    "last_log_lines": [],
+    "checkpoint_state": "Checkpoint preserved at failure point",
+    "resumption_strategy": "Auto-resume from the last verified checkpoint via Retry Generation."
+  }
+}

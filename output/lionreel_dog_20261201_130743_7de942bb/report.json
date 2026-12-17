@@ -1,0 +1,518 @@
+{
+  "_version": "1.0",
+  "_generator": "LionReel Automated Quality & Performance Reporter V97",
+  "_generated_at_utc": "2026-12-01T07:47:54.410653+00:00",
+  "_sources": {
+    "summary.job_id": {
+      "file": "job_config.json",
+      "path": "job_id"
+    },
+    "summary.duration": {
+      "file": "video.mp4",
+      "path": "ffprobe.duration"
+    },
+    "summary.resolution": {
+      "file": "video.mp4",
+      "path": "ffprobe.resolution"
+    },
+    "summary.delivered_clips": {
+      "file": "mapping.json",
+      "path": "len(clips)"
+    }
+  },
+  "job_id": "lionreel_dog_20261201_130743_7de942bb",
+  "build_id": "6f4994339b22",
+  "status": "FAILED",
+  "is_success": false,
+  "unified_verdict": {
+    "badge": "NOT RUN",
+    "color": "amber",
+    "status_label": "NOT RUN / INCOMPLETE AUDIT",
+    "badge_class": "badge-warning",
+    "critical_errors": [],
+    "not_run_gates": [
+      "QA did not run: no gate results stored"
+    ],
+    "warnings": [],
+    "attention_items": [
+      "QA did not run: no gate results stored"
+    ],
+    "diversity_stats": {
+      "total_clips": 0,
+      "unique_sources": 0,
+      "unique_windows": 0,
+      "unique_footage_sec": 0.0,
+      "repeat_share_pct": 0.0,
+      "max_uses_per_window": 0,
+      "over_cap_clips": [],
+      "overlapping_windows": []
+    }
+  },
+  "clip_reconciliation": {
+    "delivered_clips": 0,
+    "planned_clips": 0,
+    "target_clips": 6,
+    "has_mismatch": true,
+    "diff_from_target": -6,
+    "diff_from_planned": 0,
+    "display_status": "Mismatch: Delivered 0 vs Target 6 (-6 clips)"
+  },
+  "diversity_stats": {
+    "total_clips": 0,
+    "unique_sources": 0,
+    "unique_windows": 0,
+    "unique_footage_sec": 0.0,
+    "repeat_share_pct": 0.0,
+    "max_uses_per_window": 0,
+    "over_cap_clips": [],
+    "overlapping_windows": []
+  },
+  "summary": {
+    "job_id": "lionreel_dog_20261201_130743_7de942bb",
+    "title": "Cat Compilation",
+    "build_id": "6f4994339b22",
+    "local_timestamp": "2026-12-01 13:17:54 (Sri Lanka Standard Time)",
+    "unified_verdict": {
+      "badge": "NOT RUN",
+      "color": "amber",
+      "status_label": "NOT RUN / INCOMPLETE AUDIT",
+      "badge_class": "badge-warning",
+      "critical_errors": [],
+      "not_run_gates": [
+        "QA did not run: no gate results stored"
+      ],
+      "warnings": [],
+      "attention_items": [
+        "QA did not run: no gate results stored"
+      ],
+      "diversity_stats": {
+        "total_clips": 0,
+        "unique_sources": 0,
+        "unique_windows": 0,
+        "unique_footage_sec": 0.0,
+        "repeat_share_pct": 0.0,
+        "max_uses_per_window": 0,
+        "over_cap_clips": [],
+        "overlapping_windows": []
+      }
+    },
+    "result_badge": "NOT RUN",
+    "badge": "NOT RUN",
+    "status_label": "NOT RUN / INCOMPLETE AUDIT",
+    "fail_reason": "EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+    "video_type": "compilation",
+    "aspect_ratio": "9:16",
+    "requested_duration_sec": 45.0,
+    "delivered_duration_sec": 0.0,
+    "duration_variance_sec": -45.0,
+    "requested_clips": 6,
+    "delivered_clips": 0,
+    "planned_clips": 0,
+    "repeat_share_pct": 0.0,
+    "freshness_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+    "wall_clock_elapsed_sec": 14.01,
+    "qa_verdict": "NOT RUN / INCOMPLETE AUDIT",
+    "deliverables_count": 2
+  },
+  "deliverables": [
+    {
+      "filename": "lionreel_dog_20261201_130743_7de942bb_timings.json",
+      "relative_path": "output/lionreel_dog_20261201_130743_7de942bb/lionreel_dog_20261201_130743_7de942bb_timings.json",
+      "size_bytes": 2797,
+      "size_mb": 0.0,
+      "extension": ".json",
+      "sha256": "27e87833059deb5bedf4e1aece66a6948b2146045503fa6b3d177e52db32c792"
+    },
+    {
+      "filename": "planner_decision.json",
+      "relative_path": "output/lionreel_dog_20261201_130743_7de942bb/planner_decision.json",
+      "size_bytes": 1309,
+      "size_mb": 0.0,
+      "extension": ".json",
+      "sha256": "6bc910abe9a44c1cca58aece4d8c55f938aef1a563f740b66ff3ca7e7d0ddcdf"
+    }
+  ],
+  "time_allocation": {
+    "total_exclusive_seconds": 14.01,
+    "total_exclusive_minutes": 0.23,
+    "stages": [
+      {
+        "key": "startup",
+        "label": "System Startup & Initialization",
+        "seconds": 6.38,
+        "minutes": 0.11,
+        "measurement": "Runtime initialized (6.38s)",
+        "share_pct": 45.5
+      },
+      {
+        "key": "reserve",
+        "label": "Ledger Reservation & Selection",
+        "seconds": 0.07,
+        "minutes": 0.0,
+        "measurement": "0.07s elapsed",
+        "share_pct": 0.5
+      },
+      {
+        "key": "prepare",
+        "label": "Source Download & Staging",
+        "seconds": 7.56,
+        "minutes": 0.13,
+        "measurement": "0 clips staged",
+        "share_pct": 54.0
+      }
+    ],
+    "slowest_steps": [
+      {
+        "key": "prepare",
+        "label": "Source Download & Staging",
+        "seconds": 7.56,
+        "share_pct": 54.0,
+        "measured_sentence": "Source Download & Staging took 7.6s (54.0% of execution time)."
+      },
+      {
+        "key": "startup",
+        "label": "System Startup & Initialization",
+        "seconds": 6.38,
+        "share_pct": 45.5,
+        "measured_sentence": "System Startup & Initialization took 6.4s (45.5% of execution time)."
+      },
+      {
+        "key": "reserve",
+        "label": "Ledger Reservation & Selection",
+        "seconds": 0.07,
+        "share_pct": 0.5,
+        "measured_sentence": "Ledger Reservation & Selection took 0.1s (0.5% of execution time)."
+      }
+    ],
+    "throughput": {
+      "clips_per_minute": 0.0,
+      "windows_analyzed_per_minute": 0.0,
+      "windows_total_analyzed": 0
+    },
+    "recent_comparison": []
+  },
+  "plan_and_decisions": {
+    "ladder_steps_applied": [
+      "ladder_step_1_bank",
+      "shortage_active_harvest"
+    ],
+    "planner_logs": [
+      "[PLANNER] Contract target: 45.0s (6 clips @ ~7.5s). Patience budget: 300s.",
+      "[PLANNER] Bank contains 0 verified unique candidates for dog.",
+      "[PLANNER] Enforcing source cooldown: 0 fresh candidates available outside cooldown sources.",
+      "[PLANNER] Shortage detected: 0 usable now < 6 needed. Triggering harvest and verification immediately.",
+      "[PLANNER] Shortage active: 0 ready, 6 to find."
+    ],
+    "target_clip_duration_sec": 7.5,
+    "pool_status": "New footage: 100% / Reused from earlier videos: 0%"
+  },
+  "clips": [],
+  "clips_table": [],
+  "quality_checks": {
+    "gates": [
+      {
+        "gate": "1. Stream Specs",
+        "threshold": "1920x1080 (16:9) H264 High",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "1b. Exact Duration Contract",
+        "threshold": "+/- 1.0s diff from 45s",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "2. Stream Defects",
+        "threshold": "0 black, 0 frozen frames",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "3. Broadcast Audio Loudness",
+        "threshold": "-14.0 LUFS (+/- 0.5), Peak <= -1.0 dBTP",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "4. Pet Centering",
+        "threshold": "Compliance >= 85% of sampled frames",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "5. Layout Fill",
+        "threshold": "Full canvas cover",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "6. Watermark Cleanliness",
+        "threshold": "Clean corners",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "6b. Clean Clips (Overlays)",
+        "threshold": "Clean footage (no overlays)",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "7. Peak Quality Visibility",
+        "threshold": "100% visible at peak",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "8. Real Footage Verification",
+        "threshold": "Real cat video",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "9. Visual Sharpness",
+        "threshold": "LapVar >= 150.0 (every clip)",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      },
+      {
+        "gate": "10. Safe-Zone Captions & Spacing",
+        "threshold": "Spacing verified",
+        "measured": "not measured",
+        "margin": "N/A",
+        "verdict": "\u26a0\ufe0f NOT RUN",
+        "passed": false,
+        "status": "NOT RUN",
+        "repair": "Execute QA pipeline audit"
+      }
+    ],
+    "has_contact_sheet": false,
+    "contact_sheet_data_uri": ""
+  },
+  "sources_and_credits": {
+    "unique_sources_count": 0,
+    "sources": []
+  },
+  "metadata_and_upload": {
+    "youtube": {
+      "title": "Cat Moments Compilation",
+      "title_char_count": 0,
+      "title_limit_status": "Valid (<= 100 chars)",
+      "description": "Hilarious cat moments compiled by LionReel Studio.",
+      "tags": [],
+      "hashtags": [
+        "#cats",
+        "#funnycats"
+      ]
+    },
+    "tiktok": {
+      "title": "Cat Compilation",
+      "caption": " #cats #funny",
+      "caption_limit_status": "Valid (<= 2200 chars)"
+    },
+    "instagram_reels": {
+      "caption": " #reels #cats",
+      "caption_limit_status": "Valid (<= 2200 chars)"
+    }
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.10",
+    "python_executable": "C:/LionReel/venv/Scripts/python.exe",
+    "ffmpeg_version": "ffmpeg version 7.1-essentials_build-www.gyan.dev",
+    "encoder_hardware": "libx264",
+    "cpu_model": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "cpu_cores_logical": 12,
+    "ram_total_gb": 16.0,
+    "ram_available_gb": 8.0,
+    "free_disk_gb": 89.6,
+    "total_disk_gb": 400.0,
+    "build_id": "6f4994339b22"
+  },
+  "issues_and_notes": [],
+  "diagnostic": {
+    "failing_stage": "EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+    "reason_code": "EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+    "last_30_log_lines": [
+      "[SEQ:196] [13:17:53] [INFO] Skipped g0dA-KCuFro: LOW_RESOLUTION (1280x718, 112s)",
+      "[SEQ:197] [13:17:53] [INFO] HARVEST FINISHED | Time: 595.893s | Queries: 7 | Videos Found: 120 | Windows Cut: 35 | Verified: 8",
+      "[SEQ:198] [13:17:54] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_dog_20261201_130743_7de942bb",
+      "WALL CLOCK: 2026-12-01 13:07:43.973 -> 2026-12-01 13:17:54.020",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 595.86     | 595859.0     |   97.7%",
+      "startup                      | 6.38       | 6376.0       |    1.0%",
+      "prepare                      | 7.56       | 7563.0       |    1.2%",
+      "reserve                      | 0.07       | 74.0         |    0.0%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 609.87     | 609870.0     |   99.9%",
+      "UNACCOUNTED GAP              | 0.13       | 130.0        |    0.1%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 610.00     | 609997.0     | 100.0%",
+      "========================================================================",
+      "[SEQ:199] [13:17:54] [ERROR] Pipeline uncaught exception: Traceback (most recent call last):",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 5347, in run",
+      "res = self.render_one_video(",
+      "^^^^^^^^^^^^^^^^^^^^^^",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 2881, in render_one_video",
+      "sm.complete_stage(1, evidence=ev_s1, proof_data=proof_s1)",
+      "File \"G:\\My Drive\\Cat make\\stage_state_machine.py\", line 300, in complete_stage",
+      "raise EmptyResultError(err_msg)",
+      "stage_state_machine.EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+      "",
+      "[SEQ:200] [13:17:54] [ERROR] JOB FAILED: EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected."
+    ],
+    "last_log_lines": [
+      "[SEQ:196] [13:17:53] [INFO] Skipped g0dA-KCuFro: LOW_RESOLUTION (1280x718, 112s)",
+      "[SEQ:197] [13:17:53] [INFO] HARVEST FINISHED | Time: 595.893s | Queries: 7 | Videos Found: 120 | Windows Cut: 35 | Verified: 8",
+      "[SEQ:198] [13:17:54] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_dog_20261201_130743_7de942bb",
+      "WALL CLOCK: 2026-12-01 13:07:43.973 -> 2026-12-01 13:17:54.020",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 595.86     | 595859.0     |   97.7%",
+      "startup                      | 6.38       | 6376.0       |    1.0%",
+      "prepare                      | 7.56       | 7563.0       |    1.2%",
+      "reserve                      | 0.07       | 74.0         |    0.0%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 609.87     | 609870.0     |   99.9%",
+      "UNACCOUNTED GAP              | 0.13       | 130.0        |    0.1%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 610.00     | 609997.0     | 100.0%",
+      "========================================================================",
+      "[SEQ:199] [13:17:54] [ERROR] Pipeline uncaught exception: Traceback (most recent call last):",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 5347, in run",
+      "res = self.render_one_video(",
+      "^^^^^^^^^^^^^^^^^^^^^^",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 2881, in render_one_video",
+      "sm.complete_stage(1, evidence=ev_s1, proof_data=proof_s1)",
+      "File \"G:\\My Drive\\Cat make\\stage_state_machine.py\", line 300, in complete_stage",
+      "raise EmptyResultError(err_msg)",
+      "stage_state_machine.EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+      "",
+      "[SEQ:200] [13:17:54] [ERROR] JOB FAILED: EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected."
+    ],
+    "checkpoint_state": "Checkpoint preserved at failure point",
+    "resumption_strategy": "Auto-resume from the last verified checkpoint via Retry Generation."
+  },
+  "failure_diagnostic": {
+    "failing_stage": "EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+    "reason_code": "EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+    "last_30_log_lines": [
+      "[SEQ:196] [13:17:53] [INFO] Skipped g0dA-KCuFro: LOW_RESOLUTION (1280x718, 112s)",
+      "[SEQ:197] [13:17:53] [INFO] HARVEST FINISHED | Time: 595.893s | Queries: 7 | Videos Found: 120 | Windows Cut: 35 | Verified: 8",
+      "[SEQ:198] [13:17:54] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_dog_20261201_130743_7de942bb",
+      "WALL CLOCK: 2026-12-01 13:07:43.973 -> 2026-12-01 13:17:54.020",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 595.86     | 595859.0     |   97.7%",
+      "startup                      | 6.38       | 6376.0       |    1.0%",
+      "prepare                      | 7.56       | 7563.0       |    1.2%",
+      "reserve                      | 0.07       | 74.0         |    0.0%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 609.87     | 609870.0     |   99.9%",
+      "UNACCOUNTED GAP              | 0.13       | 130.0        |    0.1%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 610.00     | 609997.0     | 100.0%",
+      "========================================================================",
+      "[SEQ:199] [13:17:54] [ERROR] Pipeline uncaught exception: Traceback (most recent call last):",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 5347, in run",
+      "res = self.render_one_video(",
+      "^^^^^^^^^^^^^^^^^^^^^^",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 2881, in render_one_video",
+      "sm.complete_stage(1, evidence=ev_s1, proof_data=proof_s1)",
+      "File \"G:\\My Drive\\Cat make\\stage_state_machine.py\", line 300, in complete_stage",
+      "raise EmptyResultError(err_msg)",
+      "stage_state_machine.EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+      "",
+      "[SEQ:200] [13:17:54] [ERROR] JOB FAILED: EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected."
+    ],
+    "last_log_lines": [
+      "[SEQ:196] [13:17:53] [INFO] Skipped g0dA-KCuFro: LOW_RESOLUTION (1280x718, 112s)",
+      "[SEQ:197] [13:17:53] [INFO] HARVEST FINISHED | Time: 595.893s | Queries: 7 | Videos Found: 120 | Windows Cut: 35 | Verified: 8",
+      "[SEQ:198] [13:17:54] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_dog_20261201_130743_7de942bb",
+      "WALL CLOCK: 2026-12-01 13:07:43.973 -> 2026-12-01 13:17:54.020",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 595.86     | 595859.0     |   97.7%",
+      "startup                      | 6.38       | 6376.0       |    1.0%",
+      "prepare                      | 7.56       | 7563.0       |    1.2%",
+      "reserve                      | 0.07       | 74.0         |    0.0%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 609.87     | 609870.0     |   99.9%",
+      "UNACCOUNTED GAP              | 0.13       | 130.0        |    0.1%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 610.00     | 609997.0     | 100.0%",
+      "========================================================================",
+      "[SEQ:199] [13:17:54] [ERROR] Pipeline uncaught exception: Traceback (most recent call last):",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 5347, in run",
+      "res = self.render_one_video(",
+      "^^^^^^^^^^^^^^^^^^^^^^",
+      "File \"G:\\My Drive\\Cat make\\lion_automate_v97.py\", line 2881, in render_one_video",
+      "sm.complete_stage(1, evidence=ev_s1, proof_data=proof_s1)",
+      "File \"G:\\My Drive\\Cat make\\stage_state_machine.py\", line 300, in complete_stage",
+      "raise EmptyResultError(err_msg)",
+      "stage_state_machine.EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected.",
+      "",
+      "[SEQ:200] [13:17:54] [ERROR] JOB FAILED: EmptyResultError: EMPTY_RESULT: Stage 1 ('Collect candidate moments from ledger') produced 0 items where items were expected."
+    ],
+    "checkpoint_state": "Checkpoint preserved at failure point",
+    "resumption_strategy": "Auto-resume from the last verified checkpoint via Retry Generation."
+  }
+}

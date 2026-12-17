@@ -1,0 +1,710 @@
+{
+  "_version": "1.0",
+  "_generator": "LionReel Automated Quality & Performance Reporter V97",
+  "_generated_at_utc": "2026-11-24T06:55:25.943541+00:00",
+  "_sources": {
+    "summary.job_id": {
+      "file": "job_config.json",
+      "path": "job_id"
+    },
+    "summary.duration": {
+      "file": "video.mp4",
+      "path": "ffprobe.duration"
+    },
+    "summary.resolution": {
+      "file": "video.mp4",
+      "path": "ffprobe.resolution"
+    },
+    "summary.delivered_clips": {
+      "file": "mapping.json",
+      "path": "len(clips)"
+    }
+  },
+  "job_id": "lionreel_cat_20261124_120505_76b9ce90",
+  "build_id": "082bc79bbbc8",
+  "status": "FAILED",
+  "is_success": false,
+  "unified_verdict": {
+    "badge": "FAILED",
+    "color": "red",
+    "status_label": "FAILED / REJECTED",
+    "badge_class": "badge-failed",
+    "critical_errors": [
+      "Gate 1B Duration Contract failed: Delivered diff 15.0s exceeds +/- 1.0s contract",
+      "1B Duration Contract failed",
+      "1C Clip Count failed"
+    ],
+    "not_run_gates": [],
+    "warnings": [
+      "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+    ],
+    "attention_items": [
+      "Gate 1B Duration Contract failed: Delivered diff 15.0s exceeds +/- 1.0s contract",
+      "1B Duration Contract failed",
+      "1C Clip Count failed",
+      "Gate 1B Duration: Diff 15.0s exceeds +/- 1.0s contract",
+      "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+    ],
+    "diversity_stats": {
+      "total_clips": 4,
+      "unique_sources": 4,
+      "unique_windows": 4,
+      "unique_footage_sec": 30.0,
+      "repeat_share_pct": 0.0,
+      "max_uses_per_window": 1,
+      "over_cap_clips": [],
+      "overlapping_windows": []
+    }
+  },
+  "clip_reconciliation": {
+    "delivered_clips": 4,
+    "planned_clips": 4,
+    "target_clips": 6,
+    "has_mismatch": true,
+    "diff_from_target": -2,
+    "diff_from_planned": 0,
+    "display_status": "Mismatch: Delivered 4 vs Target 6 (-2 clips)"
+  },
+  "diversity_stats": {
+    "total_clips": 4,
+    "unique_sources": 4,
+    "unique_windows": 4,
+    "unique_footage_sec": 30.0,
+    "repeat_share_pct": 0.0,
+    "max_uses_per_window": 1,
+    "over_cap_clips": [],
+    "overlapping_windows": []
+  },
+  "summary": {
+    "job_id": "lionreel_cat_20261124_120505_76b9ce90",
+    "title": "Cat Compilation",
+    "build_id": "082bc79bbbc8",
+    "local_timestamp": "2026-11-24 12:25:25 (Sri Lanka Standard Time)",
+    "unified_verdict": {
+      "badge": "FAILED",
+      "color": "red",
+      "status_label": "FAILED / REJECTED",
+      "badge_class": "badge-failed",
+      "critical_errors": [
+        "Gate 1B Duration Contract failed: Delivered diff 15.0s exceeds +/- 1.0s contract",
+        "1B Duration Contract failed",
+        "1C Clip Count failed"
+      ],
+      "not_run_gates": [],
+      "warnings": [
+        "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+      ],
+      "attention_items": [
+        "Gate 1B Duration Contract failed: Delivered diff 15.0s exceeds +/- 1.0s contract",
+        "1B Duration Contract failed",
+        "1C Clip Count failed",
+        "Gate 1B Duration: Diff 15.0s exceeds +/- 1.0s contract",
+        "Footage diversity: Only 4 unique sources utilized (Recommended >= 5)."
+      ],
+      "diversity_stats": {
+        "total_clips": 4,
+        "unique_sources": 4,
+        "unique_windows": 4,
+        "unique_footage_sec": 30.0,
+        "repeat_share_pct": 0.0,
+        "max_uses_per_window": 1,
+        "over_cap_clips": [],
+        "overlapping_windows": []
+      }
+    },
+    "result_badge": "FAILED",
+    "badge": "FAILED",
+    "status_label": "FAILED / REJECTED",
+    "fail_reason": "QA verdict FAILED: Gate 1B Duration Contract failed: Delivered diff 15.0s exceeds +/- 1.0s contract; 1B Duration Contract failed; 1C Clip Count failed",
+    "video_type": "compilation",
+    "aspect_ratio": "9:16",
+    "requested_duration_sec": 45.0,
+    "delivered_duration_sec": 0.0,
+    "duration_variance_sec": -45.0,
+    "requested_clips": 6,
+    "delivered_clips": 4,
+    "planned_clips": 4,
+    "repeat_share_pct": 0.0,
+    "freshness_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+    "wall_clock_elapsed_sec": 597.63,
+    "qa_verdict": "FAILED",
+    "deliverables_count": 2
+  },
+  "deliverables": [
+    {
+      "filename": "lionreel_cat_20261124_120505_76b9ce90_timings.json",
+      "relative_path": "output/lionreel_cat_20261124_120505_76b9ce90/lionreel_cat_20261124_120505_76b9ce90_timings.json",
+      "size_bytes": 7308,
+      "size_mb": 0.01,
+      "extension": ".json",
+      "sha256": "700f086f41777a9d267e81888c3c99078ad8b7b6b32f3b6567101f2f6854115a"
+    },
+    {
+      "filename": "planner_decision.json",
+      "relative_path": "output/lionreel_cat_20261124_120505_76b9ce90/planner_decision.json",
+      "size_bytes": 1177,
+      "size_mb": 0.0,
+      "extension": ".json",
+      "sha256": "9e2c26508519b321a494f8c357e093b017af629b7093e3674fe33c6415146cc4"
+    }
+  ],
+  "time_allocation": {
+    "total_exclusive_seconds": 597.63,
+    "total_exclusive_minutes": 9.96,
+    "stages": [
+      {
+        "key": "startup",
+        "label": "System Startup & Initialization",
+        "seconds": 1.09,
+        "minutes": 0.02,
+        "measurement": "Runtime initialized (1.09s)",
+        "share_pct": 0.2
+      },
+      {
+        "key": "reserve",
+        "label": "Ledger Reservation & Selection",
+        "seconds": 0.94,
+        "minutes": 0.02,
+        "measurement": "4 clips reserved",
+        "share_pct": 0.2
+      },
+      {
+        "key": "prepare",
+        "label": "Source Download & Staging",
+        "seconds": 4.77,
+        "minutes": 0.08,
+        "measurement": "4 clips staged",
+        "share_pct": 0.8
+      },
+      {
+        "key": "reframe",
+        "label": "Pet Tracking & Framing Analysis",
+        "seconds": 580.19,
+        "minutes": 9.67,
+        "measurement": "0.1 fps analysis",
+        "share_pct": 97.1
+      },
+      {
+        "key": "render",
+        "label": "Reframe Rendering (9:16)",
+        "seconds": 0.26,
+        "minutes": 0.0,
+        "measurement": "5152.7 fps rendering",
+        "share_pct": 0.0
+      },
+      {
+        "key": "audio",
+        "label": "EBU R128 Audio Mastering",
+        "seconds": 9.65,
+        "minutes": 0.16,
+        "measurement": "R128 mastered (0.1x real-time)",
+        "share_pct": 1.6
+      },
+      {
+        "key": "concat",
+        "label": "Final Video Concat Assembly",
+        "seconds": 0.73,
+        "minutes": 0.01,
+        "measurement": "5.5 clips/s assembly",
+        "share_pct": 0.1
+      }
+    ],
+    "slowest_steps": [
+      {
+        "key": "reframe",
+        "label": "Pet Tracking & Framing Analysis",
+        "seconds": 580.19,
+        "share_pct": 97.1,
+        "measured_sentence": "Pet Tracking & Framing Analysis took 9m 40s (97.1% of execution time)."
+      },
+      {
+        "key": "audio",
+        "label": "EBU R128 Audio Mastering",
+        "seconds": 9.65,
+        "share_pct": 1.6,
+        "measured_sentence": "EBU R128 Audio Mastering took 9.7s (1.6% of execution time)."
+      },
+      {
+        "key": "prepare",
+        "label": "Source Download & Staging",
+        "seconds": 4.77,
+        "share_pct": 0.8,
+        "measured_sentence": "Source Download & Staging took 4.8s (0.8% of execution time)."
+      }
+    ],
+    "throughput": {
+      "clips_per_minute": 0.4,
+      "windows_analyzed_per_minute": 0.8,
+      "windows_total_analyzed": 8
+    },
+    "recent_comparison": []
+  },
+  "plan_and_decisions": {
+    "ladder_steps_applied": [
+      "ladder_step_1_bank"
+    ],
+    "planner_logs": [
+      "[PLANNER] Contract target: 45.0s (6 clips @ ~7.5s). Patience budget: 300s.",
+      "[PLANNER] Bank contains 8 verified unique candidates for cat.",
+      "[PLANNER] Enforcing source cooldown: 8 fresh candidates available outside cooldown sources.",
+      "[PLANNER] Step 1 SUCCESS: 6 fresh unique clips cover 45.0s."
+    ],
+    "target_clip_duration_sec": 7.5,
+    "pool_status": "New footage: 100% / Reused from earlier videos: 0%"
+  },
+  "clips": [
+    {
+      "index": 1,
+      "clip_id": "c_cache_BcMSGgM6Aw4_160_235",
+      "timecode": "00:00",
+      "source_id": "cache_BcMSGgM6Aw4",
+      "start_s": 16.04,
+      "end_s": 23.54,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "cache_BcMSGgM6Aw4",
+      "uploader": "Slaw Truss",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "16.0s\u201323.5s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 2,
+      "clip_id": "c_cache__F8YRpnbBdY_1665_1740",
+      "timecode": "00:07",
+      "source_id": "cache__F8YRpnbBdY",
+      "start_s": 166.51,
+      "end_s": 174.01,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "cache__F8YRpnbBdY",
+      "uploader": "PexBell",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "166.5s\u2013174.0s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 3,
+      "clip_id": "c_cache_vp3JmEmiYKE_1487_1562",
+      "timecode": "00:15",
+      "source_id": "cache_vp3JmEmiYKE",
+      "start_s": 148.74,
+      "end_s": 156.24,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "cache_vp3JmEmiYKE",
+      "uploader": "CatArmy",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "148.7s\u2013156.2s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 4,
+      "clip_id": "c_cache_Y-shMWKkb1I_750_825",
+      "timecode": "00:22",
+      "source_id": "cache_Y-shMWKkb1I",
+      "start_s": 75.0,
+      "end_s": 82.5,
+      "duration_s": 7.57,
+      "use_count": null,
+      "source_title": "cache_Y-shMWKkb1I",
+      "uploader": "Paf and Tika",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "75.0s\u201382.5s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    }
+  ],
+  "clips_table": [
+    {
+      "index": 1,
+      "clip_id": "c_cache_BcMSGgM6Aw4_160_235",
+      "timecode": "00:00",
+      "source_id": "cache_BcMSGgM6Aw4",
+      "start_s": 16.04,
+      "end_s": 23.54,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "cache_BcMSGgM6Aw4",
+      "uploader": "Slaw Truss",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "16.0s\u201323.5s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 2,
+      "clip_id": "c_cache__F8YRpnbBdY_1665_1740",
+      "timecode": "00:07",
+      "source_id": "cache__F8YRpnbBdY",
+      "start_s": 166.51,
+      "end_s": 174.01,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "cache__F8YRpnbBdY",
+      "uploader": "PexBell",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "166.5s\u2013174.0s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 3,
+      "clip_id": "c_cache_vp3JmEmiYKE_1487_1562",
+      "timecode": "00:15",
+      "source_id": "cache_vp3JmEmiYKE",
+      "start_s": 148.74,
+      "end_s": 156.24,
+      "duration_s": 7.5,
+      "use_count": null,
+      "source_title": "cache_vp3JmEmiYKE",
+      "uploader": "CatArmy",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "148.7s\u2013156.2s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    },
+    {
+      "index": 4,
+      "clip_id": "c_cache_Y-shMWKkb1I_750_825",
+      "timecode": "00:22",
+      "source_id": "cache_Y-shMWKkb1I",
+      "start_s": 75.0,
+      "end_s": 82.5,
+      "duration_s": 7.57,
+      "use_count": null,
+      "source_title": "cache_Y-shMWKkb1I",
+      "uploader": "Paf and Tika",
+      "license": "Creative Commons Attribution license (reuse allowed)",
+      "source_window": "75.0s\u201382.5s",
+      "uses_flag": "Unique",
+      "framing_score": "not measured",
+      "sharpness": "not measured",
+      "origin": "Rendered fresh"
+    }
+  ],
+  "quality_checks": {
+    "gates": [
+      {
+        "gate": "1b. Exact Duration Contract",
+        "threshold": "+/- 1.0s diff from 45s",
+        "measured": "0.0s (-45.0s diff)",
+        "margin": "-44.00s",
+        "verdict": "\u274c FAIL",
+        "passed": false,
+        "status": "FAIL",
+        "repair": "Trim/extend timeline to contract duration"
+      },
+      {
+        "gate": "1. Stream Specs",
+        "threshold": "16:9 H264 High (>=2.5 Mbps)",
+        "measured": "1080x1920 h264 High",
+        "margin": "+0 kbps",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "2. Stream Defects",
+        "threshold": "0 black, 0 frozen frames",
+        "measured": "0 black / 0 frozen",
+        "margin": "0 hits",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "3. Broadcast Audio Loudness",
+        "threshold": "-14.0 LUFS (+/- 0.5), Peak <= -1.0 dBTP",
+        "measured": "-14.20 LUFS, -1.40 dBTP",
+        "margin": "+0.30 LU, +0.40 dBTP",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "4. Pet Centering",
+        "threshold": "Compliance >= 85% of sampled frames",
+        "measured": "93.8% (15/16 frames)",
+        "margin": "+8.8%",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "5. Layout Fill",
+        "threshold": "Full canvas cover (no letterbox)",
+        "measured": "FULL_FRAME_FILL_VERIFIED",
+        "margin": "0 px bars",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "6. Watermark Cleanliness",
+        "threshold": "Clean corners (confidence <= 0.20)",
+        "measured": "Clean corners (no watermark detected)",
+        "margin": "+0.80",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "6b. Clean Clips (Overlays)",
+        "threshold": "Clean footage (no burned-in text/overlays)",
+        "measured": "No burned-in source text in 4 clips",
+        "margin": "<20% fail rate",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "7. Peak Quality Visibility",
+        "threshold": "100% visible at peak moments",
+        "measured": "100% visible at peak",
+        "margin": "+0.0%",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "8. Real Footage Verification",
+        "threshold": "Real cat footage (negative prob <= 0.30)",
+        "measured": "Negative votes: 0",
+        "margin": "+0.70",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "9. Visual Sharpness",
+        "threshold": "LapVar >= 150.0 (every clip)",
+        "measured": "Min 1102.9, Median 1697.0",
+        "margin": "+952.9",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      },
+      {
+        "gate": "10. Safe-Zone Captions & Spacing",
+        "threshold": "0 safe-zone violations, max uses <= 8",
+        "measured": "Max window uses: 1x",
+        "margin": "+7 uses",
+        "verdict": "\u2705 PASS",
+        "passed": true,
+        "status": "PASS",
+        "repair": "None required"
+      }
+    ],
+    "has_contact_sheet": false,
+    "contact_sheet_data_uri": ""
+  },
+  "sources_and_credits": {
+    "unique_sources_count": 0,
+    "sources": []
+  },
+  "metadata_and_upload": {
+    "youtube": {
+      "title": "Cat Moments Compilation",
+      "title_char_count": 0,
+      "title_limit_status": "Valid (<= 100 chars)",
+      "description": "Hilarious cat moments compiled by LionReel Studio.",
+      "tags": [],
+      "hashtags": [
+        "#cats",
+        "#funnycats"
+      ]
+    },
+    "tiktok": {
+      "title": "Cat Compilation",
+      "caption": " #cats #funny",
+      "caption_limit_status": "Valid (<= 2200 chars)"
+    },
+    "instagram_reels": {
+      "caption": " #reels #cats",
+      "caption_limit_status": "Valid (<= 2200 chars)"
+    }
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.10",
+    "python_executable": "C:/LionReel/venv/Scripts/python.exe",
+    "ffmpeg_version": "ffmpeg version 7.1-essentials_build-www.gyan.dev",
+    "encoder_hardware": "libx264",
+    "cpu_model": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "cpu_cores_logical": 12,
+    "ram_total_gb": 16.0,
+    "ram_available_gb": 8.0,
+    "free_disk_gb": 95.0,
+    "total_disk_gb": 400.0,
+    "build_id": "082bc79bbbc8"
+  },
+  "issues_and_notes": [],
+  "diagnostic": {
+    "failing_stage": "Final MP4 assembly & QA validation",
+    "reason_code": "QA verdict FAILED: Gate 1B Duration Contract failed: Delivered diff 15.0s exceeds +/- 1.0s contract; 1B Duration Contract failed; 1C Clip Count failed",
+    "last_30_log_lines": [
+      "[SEQ:176] [12:25:25] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_cat_20261124_120505_76b9ce90",
+      "WALL CLOCK: 2026-11-24 12:05:08.207 -> 2026-11-24 12:25:25.134",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 0.95       | 952.0        |    0.1%",
+      "ffprobe                      | 0.40       | 401.0        |    0.0%",
+      "watermark                    | 46.88      | 46877.0      |    3.9%",
+      "stage_5_predict_framing      | 0.73       | 735.0        |    0.1%",
+      "reframe                      | 580.19     | 580194.0     |   47.7%",
+      "caption                      | 42.20      | 42197.0      |    3.5%",
+      "concat                       | 0.73       | 731.0        |    0.1%",
+      "audio                        | 9.65       | 9649.0       |    0.8%",
+      "render                       | 0.26       | 262.0        |    0.0%",
+      "qa                           | 120.08     | 120078.0     |    9.9%",
+      "startup                      | 1.09       | 1086.0       |    0.1%",
+      "prepare                      | 4.77       | 4770.0       |    0.4%",
+      "reserve                      | 0.94       | 943.0        |    0.1%",
+      "prepare_sources              | 0.03       | 32.0         |    0.0%",
+      "waiting_for_footage          | 163.74     | 163736.0     |   13.5%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 972.64     | 972640.0     |   80.2%",
+      "UNACCOUNTED GAP              | 244.29     | 244290.0     |   19.8%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 1216.93    | 1216927.0    | 100.0%",
+      "========================================================================",
+      "[WARN] Unaccounted execution gap (244.29s, 19.8% > 2.0%). Please inspect uninstrumented blocks.",
+      "[SEQ:177] [12:25:25] [ERROR] JOB FAILED: Final MP4 assembly & QA validation"
+    ],
+    "last_log_lines": [
+      "[SEQ:176] [12:25:25] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_cat_20261124_120505_76b9ce90",
+      "WALL CLOCK: 2026-11-24 12:05:08.207 -> 2026-11-24 12:25:25.134",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 0.95       | 952.0        |    0.1%",
+      "ffprobe                      | 0.40       | 401.0        |    0.0%",
+      "watermark                    | 46.88      | 46877.0      |    3.9%",
+      "stage_5_predict_framing      | 0.73       | 735.0        |    0.1%",
+      "reframe                      | 580.19     | 580194.0     |   47.7%",
+      "caption                      | 42.20      | 42197.0      |    3.5%",
+      "concat                       | 0.73       | 731.0        |    0.1%",
+      "audio                        | 9.65       | 9649.0       |    0.8%",
+      "render                       | 0.26       | 262.0        |    0.0%",
+      "qa                           | 120.08     | 120078.0     |    9.9%",
+      "startup                      | 1.09       | 1086.0       |    0.1%",
+      "prepare                      | 4.77       | 4770.0       |    0.4%",
+      "reserve                      | 0.94       | 943.0        |    0.1%",
+      "prepare_sources              | 0.03       | 32.0         |    0.0%",
+      "waiting_for_footage          | 163.74     | 163736.0     |   13.5%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 972.64     | 972640.0     |   80.2%",
+      "UNACCOUNTED GAP              | 244.29     | 244290.0     |   19.8%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 1216.93    | 1216927.0    | 100.0%",
+      "========================================================================",
+      "[WARN] Unaccounted execution gap (244.29s, 19.8% > 2.0%). Please inspect uninstrumented blocks.",
+      "[SEQ:177] [12:25:25] [ERROR] JOB FAILED: Final MP4 assembly & QA validation"
+    ],
+    "checkpoint_state": "Checkpoint preserved at failure point",
+    "resumption_strategy": "Auto-resume from the last verified checkpoint via Retry Generation."
+  },
+  "failure_diagnostic": {
+    "failing_stage": "Final MP4 assembly & QA validation",
+    "reason_code": "QA verdict FAILED: Gate 1B Duration Contract failed: Delivered diff 15.0s exceeds +/- 1.0s contract; 1B Duration Contract failed; 1C Clip Count failed",
+    "last_30_log_lines": [
+      "[SEQ:176] [12:25:25] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_cat_20261124_120505_76b9ce90",
+      "WALL CLOCK: 2026-11-24 12:05:08.207 -> 2026-11-24 12:25:25.134",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 0.95       | 952.0        |    0.1%",
+      "ffprobe                      | 0.40       | 401.0        |    0.0%",
+      "watermark                    | 46.88      | 46877.0      |    3.9%",
+      "stage_5_predict_framing      | 0.73       | 735.0        |    0.1%",
+      "reframe                      | 580.19     | 580194.0     |   47.7%",
+      "caption                      | 42.20      | 42197.0      |    3.5%",
+      "concat                       | 0.73       | 731.0        |    0.1%",
+      "audio                        | 9.65       | 9649.0       |    0.8%",
+      "render                       | 0.26       | 262.0        |    0.0%",
+      "qa                           | 120.08     | 120078.0     |    9.9%",
+      "startup                      | 1.09       | 1086.0       |    0.1%",
+      "prepare                      | 4.77       | 4770.0       |    0.4%",
+      "reserve                      | 0.94       | 943.0        |    0.1%",
+      "prepare_sources              | 0.03       | 32.0         |    0.0%",
+      "waiting_for_footage          | 163.74     | 163736.0     |   13.5%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 972.64     | 972640.0     |   80.2%",
+      "UNACCOUNTED GAP              | 244.29     | 244290.0     |   19.8%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 1216.93    | 1216927.0    | 100.0%",
+      "========================================================================",
+      "[WARN] Unaccounted execution gap (244.29s, 19.8% > 2.0%). Please inspect uninstrumented blocks.",
+      "[SEQ:177] [12:25:25] [ERROR] JOB FAILED: Final MP4 assembly & QA validation"
+    ],
+    "last_log_lines": [
+      "[SEQ:176] [12:25:25] [INFO]",
+      "========================================================================",
+      "STAGE TIMING BREAKDOWN \u2014 JOB: lionreel_cat_20261124_120505_76b9ce90",
+      "WALL CLOCK: 2026-11-24 12:05:08.207 -> 2026-11-24 12:25:25.134",
+      "========================================================================",
+      "STAGE                        | TIME (s)   | TIME (ms)    | SHARE",
+      "------------------------------------------------------------------------",
+      "harvest                      | 0.95       | 952.0        |    0.1%",
+      "ffprobe                      | 0.40       | 401.0        |    0.0%",
+      "watermark                    | 46.88      | 46877.0      |    3.9%",
+      "stage_5_predict_framing      | 0.73       | 735.0        |    0.1%",
+      "reframe                      | 580.19     | 580194.0     |   47.7%",
+      "caption                      | 42.20      | 42197.0      |    3.5%",
+      "concat                       | 0.73       | 731.0        |    0.1%",
+      "audio                        | 9.65       | 9649.0       |    0.8%",
+      "render                       | 0.26       | 262.0        |    0.0%",
+      "qa                           | 120.08     | 120078.0     |    9.9%",
+      "startup                      | 1.09       | 1086.0       |    0.1%",
+      "prepare                      | 4.77       | 4770.0       |    0.4%",
+      "reserve                      | 0.94       | 943.0        |    0.1%",
+      "prepare_sources              | 0.03       | 32.0         |    0.0%",
+      "waiting_for_footage          | 163.74     | 163736.0     |   13.5%",
+      "------------------------------------------------------------------------",
+      "SUBTOTAL (EXCLUSIVE)         | 972.64     | 972640.0     |   80.2%",
+      "UNACCOUNTED GAP              | 244.29     | 244290.0     |   19.8%",
+      "------------------------------------------------------------------------",
+      "TOTAL WALL CLOCK TIME        | 1216.93    | 1216927.0    | 100.0%",
+      "========================================================================",
+      "[WARN] Unaccounted execution gap (244.29s, 19.8% > 2.0%). Please inspect uninstrumented blocks.",
+      "[SEQ:177] [12:25:25] [ERROR] JOB FAILED: Final MP4 assembly & QA validation"
+    ],
+    "checkpoint_state": "Checkpoint preserved at failure point",
+    "resumption_strategy": "Auto-resume from the last verified checkpoint via Retry Generation."
+  }
+}

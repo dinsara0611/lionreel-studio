@@ -426,8 +426,9 @@ class MetadataGenerator:
                 if src_name in seen_sources:
                     continue
                 seen_sources.add(src_name)
-                credit_name = c.get("credit") or c.get("channel") or c.get("author") or "Verified CC Contributor"
-                license_str = c.get("license") or "Creative Commons Attribution 4.0"
+                # Creator and licence come from the platform record; anything missing says so
+                credit_name = c.get("credit") or c.get("channel") or c.get("author") or "not recorded"
+                license_str = c.get("license") or "not recorded"
                 line = f"• Clip: {credit_name} ({license_str})"
                 if len("\n".join(credits_lines + [line])) < 3800:
                     credits_lines.append(line)
@@ -436,7 +437,7 @@ class MetadataGenerator:
             if overflow_credits:
                 credits_lines.append(f"...and {len(overflow_credits)} more creators! Full attribution list available in credits.txt & pinned comment.")
         else:
-            credits_lines.append("Footage licensed under Creative Commons CC-BY 4.0 and curated original footage.")
+            credits_lines.append("Sources: not recorded")
 
         credits_block = "\n".join(credits_lines)
 
@@ -494,6 +495,76 @@ class MetadataGenerator:
             "hashtags": tag_str
         }
 
+    # Platform home tags: each platform's own audience tag, never another platform's
+    PLATFORM_TAGS = {
+        "youtube_shorts": {"cat": ["#shorts", "#catsofyoutube"], "dog": ["#shorts", "#dogsofyoutube"]},
+        "tiktok": {"cat": ["#catsoftiktok", "#fyp"], "dog": ["#dogsoftiktok", "#fyp"]},
+        "instagram_reels": {"cat": ["#catsofinstagram", "#reels"], "dog": ["#dogsofinstagram", "#reels"]},
+    }
+    OTHER_PLATFORM_TAGS = {
+        "youtube_shorts": {"#catsoftiktok", "#dogsoftiktok", "#catsofinstagram", "#dogsofinstagram", "#fyp", "#reels"},
+        "tiktok": {"#shorts", "#catsofyoutube", "#dogsofyoutube", "#catsofinstagram", "#dogsofinstagram", "#reels"},
+        "instagram_reels": {"#shorts", "#catsofyoutube", "#dogsofyoutube", "#catsoftiktok", "#dogsoftiktok", "#fyp"},
+    }
+    # Questions invite comments and claim nothing about what is in the footage
+    COMMENT_QUESTIONS = [
+        "Which one is your favourite?",
+        "Does your pet do this too?",
+        "Tag someone who needs to see this.",
+        "Which moment made you smile?",
+        "Rate this from 1 to 10.",
+    ]
+
+    def platform_hashtags(self, animal_type: str, platform: str, count: int) -> List[str]:
+        """The platform's own tags first, then the shared bank, without tags that belong to another platform."""
+        kind = "dog" if str(animal_type).lower().startswith("dog") else "cat"
+        own = list(self.PLATFORM_TAGS.get(platform, {}).get(kind, []))
+        foreign = self.OTHER_PLATFORM_TAGS.get(platform, set())
+        out = []
+        for tag in own + self.select_hashtags(kind, platform=platform) + self.select_hashtags(kind, platform=platform):
+            if tag not in out and tag not in foreign:
+                out.append(tag)
+        return out[:count]
+
+    @staticmethod
+    def credit_names(credits_list: Optional[List[Dict[str, Any]]], limit: int = 3) -> List[str]:
+        """Creators named on the platform records, without guesses; empty when none were recorded."""
+        names = []
+        for c in credits_list or []:
+            name = c.get("credit") or c.get("channel") or c.get("author")
+            if name and str(name).strip().lower() != "not recorded" and name not in names:
+                names.append(name)
+        return names[:limit]
+
+    def build_platform_texts(self, title: str, description: str, credits_list: Optional[List[Dict[str, Any]]],
+                             animal_type: str = "cat", video_type: str = "short") -> Dict[str, Dict[str, str]]:
+        """
+        Text for each upload platform, written for that platform: YouTube Shorts and YouTube video get a
+        title, description and tags; TikTok and Instagram Reels get a caption and hashtags within their limits.
+        """
+        names = self.credit_names(credits_list)
+        credit_line = f"Credit: {', '.join(names)}" if names else "Credit: not recorded"
+        question = random.choice(self.COMMENT_QUESTIONS)
+
+        shorts_tags = self.platform_hashtags(animal_type, "youtube_shorts", 5)
+        shorts_title = title if len(title) + 8 > 100 or "#shorts" in title.lower() else f"{title} #shorts"
+        shorts_desc = f"{title}\n\n{question}\n\n{credit_line}\n\n{' '.join(shorts_tags)}"
+
+        tiktok_tags = self.platform_hashtags(animal_type, "tiktok", 5)
+        tiktok_caption = f"{title} {question}\n{credit_line}"
+
+        reels_tags = self.platform_hashtags(animal_type, "instagram_reels", 5)
+        reels_caption = f"{title}\n\n{question}\n\n{credit_line}"
+
+        foreign_yt = {t.lstrip("#") for t in self.OTHER_PLATFORM_TAGS["youtube_shorts"]}
+        video_tags = ", ".join(t for t in self.generate_tags(animal_type, count=14) if t not in foreign_yt)
+        return {
+            "shorts": {"title": shorts_title[:100], "description": shorts_desc[:5000], "hashtags": " ".join(shorts_tags)},
+            "youtube_video": {"title": title[:100], "description": description[:5000], "tags": video_tags[:500]},
+            "tiktok": {"caption": tiktok_caption[:2200 - 60], "hashtags": " ".join(tiktok_tags)},
+            "instagram": {"caption": reels_caption[:2200 - 60], "hashtags": " ".join(reels_tags)},
+        }
+
     def generate_metadata_package(self, job_id: str, animal_type: str = "cat",
                                   credits_list: Optional[List[Dict[str, Any]]] = None,
                                   mode: str = "full",
@@ -535,8 +606,9 @@ class MetadataGenerator:
         hashtags = self.select_hashtags(animal_type)
         hashtags_str = " ".join(hashtags)
 
-        tiktok = self.generate_tiktok_package(chosen_title, credits_list, animal_type)
-        instagram = self.generate_instagram_package(chosen_title, credits_list, animal_type)
+        platforms = self.build_platform_texts(chosen_title, desc, credits_list, animal_type, video_type)
+        tiktok = platforms["tiktok"]
+        instagram = platforms["instagram"]
 
         package = {
             "mode": "full",
@@ -552,6 +624,8 @@ class MetadataGenerator:
             "hashtags": hashtags_str,
             "tiktok": tiktok,
             "instagram": instagram,
+            "shorts": platforms["shorts"],
+            "youtube_video": platforms["youtube_video"],
             "credits": credits_list
         }
 

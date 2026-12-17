@@ -1,0 +1,39 @@
+{
+  "job_id": "lionreel_cat_20261123_103356_701f8303",
+  "animal_mode": "cat",
+  "video_type": "short",
+  "target_clips_count": 6,
+  "target_clip_sec": 7.5,
+  "initial_clip_sec": 7.5,
+  "contract_total_sec": 45.0,
+  "expected_total_sec": 45.0,
+  "strategy_used": "shortage_harvest_pending",
+  "ladder_steps_applied": [
+    "ladder_step_1_bank",
+    "ladder_step_2_harvest",
+    "ladder_step_3_multi_window",
+    "ladder_step_4_adapt_duration",
+    "shortage_active_harvest"
+  ],
+  "repeat_share_pct": 0.0,
+  "freshness": {
+    "new_windows": 5,
+    "reused_windows": 0,
+    "total_windows": 5,
+    "new_footage_pct": 100.0,
+    "reused_footage_pct": 0.0,
+    "reused_details": [],
+    "reused_from_jobs": [],
+    "card_line": "New footage: 100% / Reused from earlier videos: 0%"
+  },
+  "freshness_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+  "status_card_line": "New footage: 100% / Reused from earlier videos: 0%",
+  "log_messages": [
+    "[PLANNER] Contract target: 45.0s (6 clips @ ~7.5s). Patience budget: 300s.",
+    "[PLANNER] Bank contains 7 verified unique candidates for cat.",
+    "[PLANNER] Enforcing source cooldown: 7 fresh candidates available outside cooldown sources.",
+    "[PLANNER] Step 1 bank yielded 4 of 6 needed. Triggering progressive harvest.",
+    "[PLANNER] Step 3 expanded window selection yielded 5 clips across sources.",
+    "[PLANNER] Shortage: 7 fresh windows give 5 distinct clips of 6 needed. Searching for footage."
+  ]
+}
