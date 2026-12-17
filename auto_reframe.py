@@ -199,7 +199,7 @@ class AutoReframeEngine:
     def analyze_and_plan_framing(self, video_path=None, start_s=None, dur_s=None, **kwargs):
         return self.plan_reframe(video_path=video_path, start_s=start_s, dur_s=dur_s, **kwargs)
 
-    def plan_reframe(self, video_path=None, start_s=None, dur_s=None, animal_mode="cat", layout_mode="smart_crop", stricter=False, allow_slide=True, max_slide_s=4.0, step_s=0.5, aspect_ratio=None, out_w=None, out_h=None, **kwargs):
+    def plan_reframe(self, video_path=None, start_s=None, dur_s=None, animal_mode="cat", layout_mode="auto", stricter=False, allow_slide=True, max_slide_s=4.0, step_s=0.5, aspect_ratio=None, out_w=None, out_h=None, **kwargs):
         """
         Analyzes source clip and computes a smooth camera trajectory.
         Includes feasibility check, clamp-aware centering, area visibility,
@@ -1388,7 +1388,7 @@ class AutoReframeEngine:
             except Exception: pass
         return False
 
-    def early_check_segment_gate(self, in_path, start_s, dur_s, plan, layout_mode="smart_crop"):
+    def early_check_segment_gate(self, in_path, start_s, dur_s, plan, layout_mode="auto"):
         """
         Early abort check (Requirement 3b):
         Verifies gate compatibility and checks sample frame after first 25% of clip.

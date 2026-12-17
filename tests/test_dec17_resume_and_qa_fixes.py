@@ -240,6 +240,59 @@ class TestDec17ResumeAndQAFixes(unittest.TestCase):
             js_src = f.read()
         self.assertIn('if (forceStopBtn) forceStopBtn.style.display = "none";', js_src)
 
+    def test_failed_clip_ids_helper_matches_render_and_gate(self):
+        """Bank growth & immediate replenishment must read _failed_clip_ids (same key as _render_and_gate_candidate)."""
+        from lion_automate_v97 import LionReelV97Pipeline
+        p = LionReelV97Pipeline.__new__(LionReelV97Pipeline)
+        p._failed_clip_ids = {"job_id": "job_abc", "ids": {"c_bad_1": "PET_WIDER_THAN_FRAME"}}
+        self.assertEqual(p._get_failed_clip_ids("job_abc"), {"c_bad_1": "PET_WIDER_THAN_FRAME"})
+        self.assertEqual(p._get_failed_clip_ids("other_job"), {})
+
+    def test_waiting_exit_code_3_and_stage6_preservation(self):
+        """Exit code 3 must keep waiting_for_clips (stage 6) instead of overwriting with error / stage 1."""
+        import web_server
+        stages = [
+            {"id": 1, "status": "DONE", "reason": "", "evidence": ""},
+            {"id": 5, "status": "DONE", "reason": "", "evidence": ""},
+            {"id": 6, "status": "PENDING", "reason": "", "evidence": ""},
+        ]
+        updated = web_server.update_stages_list_status(
+            stages,
+            "waiting_for_clips",
+            {"clips_ready": 3, "clips_needed": 4, "stage_index": 6},
+        )
+        self.assertEqual(updated[0]["status"], "DONE")
+        self.assertEqual(updated[2]["status"], "WAITING")
+        self.assertIn("3 of 4", updated[2]["evidence"])
+
+        with open(os.path.join(BASE_DIR, "web_server.py"), "r", encoding="utf-8") as f:
+            ws_src = f.read()
+        self.assertIn("if poll_res == 3:", ws_src)
+        self.assertIn("LAST_EXIT_CODE in (None, 0, 3)", ws_src)
+
+    def test_auto_layout_defaults_and_stage_a_parity_and_harvest_text_gate(self):
+        """Auto framing default, Stage A layout/early-check parity, timer ordering, and harvest text screening."""
+        import inspect
+        import auto_reframe
+        sig_plan = inspect.signature(auto_reframe.AutoReframeEngine.plan_reframe)
+        self.assertEqual(sig_plan.parameters["layout_mode"].default, "auto")
+        sig_early = inspect.signature(auto_reframe.AutoReframeEngine.early_check_segment_gate)
+        self.assertEqual(sig_early.parameters["layout_mode"].default, "auto")
+
+        with open(os.path.join(BASE_DIR, "lion_automate_v97.py"), "r", encoding="utf-8") as f:
+            eng_src = f.read()
+        self.assertNotIn('getattr(self, "_failed_in_job"', eng_src)
+        self.assertIn('plan.get("layout_mode") != layout_mode', eng_src)
+        self.assertIn('early_ok_a, early_msg_a = self.reframer.early_check_segment_gate(', eng_src)
+        # Harvest during wait must run inside waiting_for_footage timer, not reframe
+        idx_stop_reframe = eng_src.index('timer.stop_stage("reframe")')
+        idx_wait_harvest = eng_src.index('run_real_harvest_sync(animal_mode=animal_mode')
+        self.assertLess(idx_stop_reframe, idx_wait_harvest)
+
+        with open(os.path.join(BASE_DIR, "harvest_worker.py"), "r", encoding="utf-8") as f:
+            hw_src = f.read()
+        self.assertIn("check_window_still_text(target_video", hw_src)
+
 
 if __name__ == "__main__":
     unittest.main()

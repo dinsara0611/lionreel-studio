@@ -6194,7 +6194,7 @@ function renderCandidateReportsTable(reports) {
     const passCount = reports.filter(r => r.result === "PASS").length;
     const blurredBarsCount = reports.filter(r => (r.reason || "").includes("BLURRED_BARS")).length;
     const watermarkCount = reports.filter(r => (r.reason || "").includes("WATERMARK")).length;
-    const currentLayout = (state.config.LAYOUT_MODE || localStorage.getItem("lionreel_layout_mode") || "smart_crop").toLowerCase();
+    const currentLayout = (state.config.LAYOUT_MODE || localStorage.getItem("lionreel_layout_mode") || "auto").toLowerCase();
     const isBlurFit = currentLayout === "blur_fit";
 
     let summaryHtml = "";
@@ -7022,6 +7022,13 @@ async function runEngineStatusCheck() {
 
                 const harvestPct = Math.min(100, Math.round((gotClips / Math.max(1, targetClips)) * 100));
                 state.renderProgress = harvestPct;
+                setRenderCardState("waiting", {
+                    subtitle: `${gotClips} of ${targetClips} clips ready • Finding new legal footage in background (auto-resumes when ready).`,
+                    stageName: data.stageName || "Reframe & render clip cuts",
+                    progressPct: harvestPct
+                });
+                const bgBtnW = document.getElementById("btn-render-bg");
+                if (bgBtnW) bgBtnW.style.display = "none";
                 updateRenderHeroUI(harvestPct);
 
                 if (data.stages && Array.isArray(data.stages)) {
